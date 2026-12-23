@@ -207,7 +207,7 @@ export default function HeroSection(_props: HeroSectionProps) {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-none relative z-30 mb-24 sm:mb-24 md:mb-28 lg:mb-40 text-center text-[#F6F2EB] select-none"
+            className="pointer-events-none relative z-30 mb-36 sm:mb-44 md:mb-52 lg:mb-64 text-center text-[#F6F2EB] select-none"
             style={{
               fontFamily: 'var(--font-script)',
               fontSize: 'clamp(2.35rem, 4.6vw, 4.4rem)',
@@ -257,11 +257,11 @@ export default function HeroSection(_props: HeroSectionProps) {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.8, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-              className="pointer-events-none absolute top-1/2 z-10 -translate-x-1/2 -translate-y-[58%] aspect-square"
+              className="pointer-events-none absolute top-1/2 z-10 -translate-x-1/2 -translate-y-[74%] aspect-square"
               style={{
                 left: leftStyle,
-                width: 'clamp(240px, 38vw, 540px)',
-                height: 'clamp(240px, 38vw, 540px)',
+                width: 'clamp(250px, 39vw, 550px)',
+                height: 'clamp(250px, 39vw, 550px)',
               }}
             >
               <motion.div

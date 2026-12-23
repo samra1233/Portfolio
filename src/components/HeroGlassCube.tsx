@@ -209,6 +209,99 @@ function createContactShadowTexture(): THREE.CanvasTexture {
 }
 
 /**
+ * Generates a rich dark espresso surface texture with a delicate golden crema ring and swirl.
+ */
+function createCoffeeSurfaceTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    const cx = size / 2;
+    const cy = size / 2;
+    const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, size * 0.5);
+    grad.addColorStop(0, '#1D0C07');
+    grad.addColorStop(0.58, '#2C140C');
+    grad.addColorStop(0.84, '#6E3E22');
+    grad.addColorStop(0.95, '#B27A49');
+    grad.addColorStop(1, '#58301B');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle delicate crema latte-art heart / swirl
+    ctx.strokeStyle = 'rgba(235, 206, 174, 0.42)';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(cx - 12, cy - 6, 18, Math.PI * 0.7, Math.PI * 2.1);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx + 12, cy - 6, 18, Math.PI * 0.9, Math.PI * 2.3);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Soft organic wisp texture for rising coffee steam sprites.
+ */
+function createSteamTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    const grad = ctx.createRadialGradient(
+      size * 0.5,
+      size * 0.5,
+      4,
+      size * 0.5,
+      size * 0.5,
+      size * 0.48,
+    );
+    grad.addColorStop(0, 'rgba(255, 248, 238, 0.62)');
+    grad.addColorStop(0.42, 'rgba(246, 242, 235, 0.28)');
+    grad.addColorStop(0.75, 'rgba(246, 242, 235, 0.08)');
+    grad.addColorStop(1, 'rgba(246, 242, 235, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Reusable scratch math objects (zero allocations inside render loop)
+const _upAxis = new THREE.Vector3(0, 1, 0);
+const _elbowWorld = new THREE.Vector3();
+const _wristTarget = new THREE.Vector3();
+const _forearmVec = new THREE.Vector3();
+const _forearmMid = new THREE.Vector3();
+const _cupLocalGrip = new THREE.Vector3(0.20, -0.032, 0.035);
+const _cupRimLocal = new THREE.Vector3(0, 0.20, 0);
+const _cupRimPos = new THREE.Vector3();
+const _cupEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const _cupQuat = new THREE.Quaternion();
+const _armQuat = new THREE.Quaternion();
+const _wristWorldPos = new THREE.Vector3();
+const _tmpVec = new THREE.Vector3();
+
+function smoothStep01(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+/**
  * Builds one cat-eye sunglasses rim geometry (with inner lens cutout) using ExtrudeGeometry.
  */
 function createCatEyeRimGeometry(isRightSide: boolean): THREE.ExtrudeGeometry {
@@ -416,6 +509,9 @@ export default function HeroGlassCube({
     faceTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
     const shadowTex = createContactShadowTexture();
+    const coffeeSurfaceTex = createCoffeeSurfaceTexture();
+    coffeeSurfaceTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const steamTex = createSteamTexture();
 
     const geometries: THREE.BufferGeometry[] = [];
     const materials: THREE.Material[] = [];
@@ -520,6 +616,36 @@ export default function HeroGlassCube({
       depthWrite: false,
     });
 
+    // Warm cream ceramic mug material (strong figure-ground contrast on crimson background)
+    const mugCeramicMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf6f0e6,
+      roughness: 0.36,
+      metalness: 0.0,
+      clearcoat: 0.34,
+      clearcoatRoughness: 0.24,
+      envMapIntensity: 0.9,
+      side: THREE.DoubleSide,
+    });
+
+    // Dark espresso-brown matte grip sleeve (pops against cream SAMRA RAZZAQ letters too)
+    const mugSleeveMat = new THREE.MeshStandardMaterial({
+      color: 0x3a2016,
+      roughness: 0.88,
+      metalness: 0.0,
+      envMapIntensity: 0.25,
+    });
+
+    // Glossy liquid espresso surface with delicate crema swirl
+    const coffeeLiquidMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map: coffeeSurfaceTex,
+      roughness: 0.08,
+      metalness: 0.02,
+      clearcoat: 0.95,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 1.4,
+    });
+
     materials.push(
       faceSkinMat,
       plainSkinMat,
@@ -531,6 +657,9 @@ export default function HeroGlassCube({
       silverTempleMat,
       goldEarringMat,
       shadowPlaneMat,
+      mugCeramicMat,
+      mugSleeveMat,
+      coffeeLiquidMat,
     );
 
     // =========================================================================
@@ -582,13 +711,13 @@ export default function HeroGlassCube({
     armsGroup.position.set(0, -0.18, 0.05);
     torsoGroup.add(armsGroup);
 
-    // Left Arm (viewer left — sweeps down to elbow and across chest in front)
+    // Left Arm (viewer left — sweeps casually down and rests across waist)
     const leftArmCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.46, -0.04, -0.03),
       new THREE.Vector3(-0.66, -0.28, 0.08),
       new THREE.Vector3(-0.60, -0.50, 0.26),
       new THREE.Vector3(-0.22, -0.50, 0.44),
-      new THREE.Vector3(0.22, -0.46, 0.46),
+      new THREE.Vector3(0.14, -0.47, 0.45),
     ]);
     const leftArmGeo = new THREE.TubeGeometry(leftArmCurve, 32, 0.145, 16, false);
     geometries.push(leftArmGeo);
@@ -596,48 +725,172 @@ export default function HeroGlassCube({
     leftArmMesh.castShadow = !isSoftwareGl;
     armsGroup.add(leftArmMesh);
 
-    // Right Arm (viewer right — sweeps down to elbow and tucks cleanly under/across)
-    const rightArmCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.46, -0.04, -0.03),
-      new THREE.Vector3(0.66, -0.28, 0.08),
-      new THREE.Vector3(0.58, -0.52, 0.22),
-      new THREE.Vector3(0.18, -0.52, 0.39),
-      new THREE.Vector3(-0.22, -0.50, 0.39),
-    ]);
-    const rightArmGeo = new THREE.TubeGeometry(rightArmCurve, 32, 0.142, 16, false);
-    geometries.push(rightArmGeo);
-    const rightArmMesh = new THREE.Mesh(rightArmGeo, knitSweaterMat);
-    rightArmMesh.castShadow = !isSoftwareGl;
-    armsGroup.add(rightArmMesh);
-
-    // Cute rounded wrist cuffs & folded porcelain hands peeking at center
+    // Cute rounded wrist cuff & porcelain hand resting on waist
     const cuffGeo = new THREE.TorusGeometry(0.125, 0.035, 12, 24);
     geometries.push(cuffGeo);
     const handGeo = new THREE.SphereGeometry(0.115, 20, 16);
     handGeo.scale(1.15, 0.72, 0.78);
     geometries.push(handGeo);
 
-    // Left forearm hand peeking on right side of fold
     const leftCuff = new THREE.Mesh(cuffGeo, knitSweaterMat);
-    leftCuff.position.set(0.22, -0.46, 0.45);
+    leftCuff.position.set(0.14, -0.47, 0.44);
     leftCuff.rotation.y = Math.PI / 2;
     armsGroup.add(leftCuff);
 
     const leftHand = new THREE.Mesh(handGeo, plainSkinMat);
-    leftHand.position.set(0.31, -0.46, 0.43);
+    leftHand.position.set(0.24, -0.47, 0.42);
     leftHand.rotation.z = -0.14;
     armsGroup.add(leftHand);
 
-    // Right forearm hand peeking gently on left side of fold
-    const rightCuff = new THREE.Mesh(cuffGeo, knitSweaterMat);
-    rightCuff.position.set(-0.22, -0.50, 0.39);
-    rightCuff.rotation.y = Math.PI / 2;
-    armsGroup.add(rightCuff);
+    // Right Coffee Arm Assembly (replaces crossed right arm so character strictly has 2 arms)
+    // Upper arm from right shoulder to articulated elbow, updated dynamically with forearm -> mug
+    const upperArmGeo = new THREE.CapsuleGeometry(0.132, 0.34, 10, 18);
+    const elbowGeo = new THREE.SphereGeometry(0.138, 18, 16);
+    const forearmGeo = new THREE.CylinderGeometry(0.116, 0.132, 1.0, 18);
+    geometries.push(upperArmGeo, elbowGeo, forearmGeo);
 
-    const rightHand = new THREE.Mesh(handGeo, plainSkinMat);
-    rightHand.position.set(-0.29, -0.48, 0.41);
-    rightHand.rotation.z = 0.16;
-    armsGroup.add(rightHand);
+    const rightUpperArmMesh = new THREE.Mesh(upperArmGeo, knitSweaterMat);
+    rightUpperArmMesh.castShadow = !isSoftwareGl;
+    rootGroup.add(rightUpperArmMesh);
+
+    const rightElbowMesh = new THREE.Mesh(elbowGeo, knitSweaterMat);
+    rightElbowMesh.castShadow = !isSoftwareGl;
+    rootGroup.add(rightElbowMesh);
+
+    const rightForearmMesh = new THREE.Mesh(forearmGeo, knitSweaterMat);
+    rightForearmMesh.castShadow = !isSoftwareGl;
+    rootGroup.add(rightForearmMesh);
+
+    const coffeeCuffMesh = new THREE.Mesh(cuffGeo, knitSweaterMat);
+    coffeeCuffMesh.scale.setScalar(0.95);
+    rootGroup.add(coffeeCuffMesh);
+
+    // Composite 3D Ceramic Coffee Mug Group (pivoted at cup center for crisp lip-tilt rotation)
+    const coffeeCupGroup = new THREE.Group();
+    coffeeCupGroup.scale.setScalar(1.38);
+    rootGroup.add(coffeeCupGroup);
+
+    // 1. Hollow thick-walled cream ceramic mug body via LatheGeometry
+    const mugProfile = [
+      new THREE.Vector2(0.0, -0.14),
+      new THREE.Vector2(0.088, -0.14),
+      new THREE.Vector2(0.102, -0.125),
+      new THREE.Vector2(0.124, 0.118),
+      new THREE.Vector2(0.128, 0.136),
+      new THREE.Vector2(0.118, 0.144),
+      new THREE.Vector2(0.108, 0.136),
+      new THREE.Vector2(0.102, 0.095),
+      new THREE.Vector2(0.0, 0.095),
+    ];
+    const mugBodyGeo = new THREE.LatheGeometry(mugProfile, 36);
+    mugBodyGeo.computeVertexNormals();
+    geometries.push(mugBodyGeo);
+    const mugBodyMesh = new THREE.Mesh(mugBodyGeo, mugCeramicMat);
+    mugBodyMesh.castShadow = !isSoftwareGl;
+    mugBodyMesh.receiveShadow = !isSoftwareGl;
+    coffeeCupGroup.add(mugBodyMesh);
+
+    // 2. Matte espresso-brown grip sleeve band around midsection (subtle roughness contrast)
+    const mugSleeveGeo = new THREE.CylinderGeometry(0.1225, 0.112, 0.115, 32, 1, true);
+    geometries.push(mugSleeveGeo);
+    const mugSleeveMesh = new THREE.Mesh(mugSleeveGeo, mugSleeveMat);
+    mugSleeveMesh.position.set(0, -0.012, 0);
+    coffeeCupGroup.add(mugSleeveMesh);
+
+    // 3. Delicate brushed gold rim band matching her dangling left earring
+    const mugRimGeo = new THREE.TorusGeometry(0.122, 0.0085, 10, 36);
+    mugRimGeo.rotateX(Math.PI / 2);
+    geometries.push(mugRimGeo);
+    const mugRimMesh = new THREE.Mesh(mugRimGeo, goldEarringMat);
+    mugRimMesh.position.set(0, 0.138, 0);
+    coffeeCupGroup.add(mugRimMesh);
+
+    // 4. Glossy dark espresso liquid surface with crema swirl inside the mug
+    const coffeeLiquidGeo = new THREE.CircleGeometry(0.104, 32);
+    coffeeLiquidGeo.rotateX(-Math.PI / 2);
+    geometries.push(coffeeLiquidGeo);
+    const coffeeLiquidMesh = new THREE.Mesh(coffeeLiquidGeo, coffeeLiquidMat);
+    coffeeLiquidMesh.position.set(0, 0.112, 0);
+    coffeeCupGroup.add(coffeeLiquidMesh);
+
+    // 5. Sculpted ceramic C-handle on the outer right (+X) side
+    const handleCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.116, 0.072, 0),
+      new THREE.Vector3(0.195, 0.068, 0),
+      new THREE.Vector3(0.205, -0.018, 0),
+      new THREE.Vector3(0.180, -0.088, 0),
+      new THREE.Vector3(0.104, -0.084, 0),
+    ]);
+    const mugHandleGeo = new THREE.TubeGeometry(handleCurve, 24, 0.019, 12, false);
+    geometries.push(mugHandleGeo);
+    const mugHandleMesh = new THREE.Mesh(mugHandleGeo, mugCeramicMat);
+    mugHandleMesh.castShadow = !isSoftwareGl;
+    coffeeCupGroup.add(mugHandleMesh);
+
+    // 6. Subtle gold base foot ring for luxury tabletop ceramic craft
+    const mugFootGeo = new THREE.TorusGeometry(0.094, 0.007, 8, 32);
+    mugFootGeo.rotateX(Math.PI / 2);
+    geometries.push(mugFootGeo);
+    const mugFootMesh = new THREE.Mesh(mugFootGeo, goldEarringMat);
+    mugFootMesh.position.set(0, -0.132, 0);
+    coffeeCupGroup.add(mugFootMesh);
+
+    // 7. Porcelain hand & thumb curled cleanly around the mug handle & side
+    const palmGeo = new THREE.SphereGeometry(0.088, 18, 14);
+    palmGeo.scale(0.86, 0.92, 0.96);
+    const fingerGeo = new THREE.CapsuleGeometry(0.022, 0.065, 6, 12);
+    const thumbGeo = new THREE.CapsuleGeometry(0.022, 0.052, 6, 12);
+    geometries.push(palmGeo, fingerGeo, thumbGeo);
+
+    const cupHandGroup = new THREE.Group();
+    cupHandGroup.position.set(0.155, -0.02, 0.032);
+    coffeeCupGroup.add(cupHandGroup);
+
+    const cupPalm = new THREE.Mesh(palmGeo, plainSkinMat);
+    cupPalm.rotation.z = 0.22;
+    cupHandGroup.add(cupPalm);
+
+    // Two delicate peeking curled fingers hugging the front side of the sleeve
+    [-0.022, 0.026].forEach((fy, idx) => {
+      const fMesh = new THREE.Mesh(fingerGeo, plainSkinMat);
+      fMesh.position.set(-0.072, fy, 0.062 - idx * 0.008);
+      fMesh.rotation.set(0.18, 0.35, Math.PI * 0.48);
+      cupHandGroup.add(fMesh);
+    });
+
+    const cupThumb = new THREE.Mesh(thumbGeo, plainSkinMat);
+    cupThumb.position.set(-0.02, 0.068, 0.042);
+    cupThumb.rotation.set(0.28, -0.2, 0.55);
+    cupHandGroup.add(cupThumb);
+
+    // 8. Animated Steam Wisps rising cleanly in rootGroup Y from the cup rim
+    interface SteamWisp {
+      sprite: THREE.Sprite;
+      mat: THREE.SpriteMaterial;
+      phaseOffset: number;
+      driftFreq: number;
+      driftAmp: number;
+    }
+    const steamWisps: SteamWisp[] = [];
+    for (let i = 0; i < 4; i++) {
+      const sMat = new THREE.SpriteMaterial({
+        map: steamTex,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      });
+      materials.push(sMat);
+      const sprite = new THREE.Sprite(sMat);
+      sprite.scale.set(0.18, 0.24, 1);
+      rootGroup.add(sprite);
+      steamWisps.push({
+        sprite,
+        mat: sMat,
+        phaseOffset: i * 0.25,
+        driftFreq: 2.1 + i * 0.45,
+        driftAmp: 0.036 + (i % 2) * 0.018,
+      });
+    }
 
     // 2. Articulated Head Pivot (independent sassy tilt & cursor look-tracking)
     const headPivot = new THREE.Group();
@@ -895,6 +1148,17 @@ export default function HeroGlassCube({
     let earringAngle = 0;
     let earringVel = 0;
 
+    // Coffee-drinking autonomous + hover-triggered state machine
+    let sipCycleState: 'idle' | 'lifting' | 'sipping' | 'lowering' = 'idle';
+    let sipStateTimer = 0;
+    let nextSipDelay = 1.6; // First charming sip shortly after page load
+    let sipAmount = 0;
+    let sipTiltAmount = 0;
+    let postSipNodTimer = 0;
+    let wasHovered = false;
+    let lastAttrState = '';
+    let prevWallMs = performance.now();
+
     const readHeroScroll = () => {
       const vh = Math.max(1, window.innerHeight);
       targetScroll = Math.min(1.4, Math.max(0, window.scrollY / vh));
@@ -911,6 +1175,7 @@ export default function HeroGlassCube({
       py: number,
       s: number,
       dt: number,
+      wallDt = dt,
     ) => {
       const scrollClamp = Math.min(s, 1);
       const breath = Math.sin(elapsed * 1.65);
@@ -924,6 +1189,70 @@ export default function HeroGlassCube({
 
       const hoveredTarget = isHoveredRef?.current && fallMix < 0.15 ? 1 : 0;
       hoverMix = THREE.MathUtils.damp(hoverMix, hoveredTarget, 6.5, dt);
+
+      // Coffee-drinking cycle transitions (uses real wallDt so timing stays accurate even on software WebGL)
+      const sipDt = Math.min(0.4, Math.max(0.001, wallDt));
+      let targetSip = 0;
+      let targetSipTilt = 0;
+      if (!prefersReducedMotion && fallMix < 0.12) {
+        sipStateTimer += sipDt;
+        const justHovered = hoveredTarget === 1 && !wasHovered;
+        if (sipCycleState === 'idle') {
+          if (justHovered && sipStateTimer > 0.35) {
+            sipCycleState = 'lifting';
+            sipStateTimer = 0;
+          } else if (sipStateTimer >= nextSipDelay) {
+            sipCycleState = 'lifting';
+            sipStateTimer = 0;
+          }
+        } else if (sipCycleState === 'lifting') {
+          const p = smoothStep01(sipStateTimer / 0.85);
+          targetSip = p;
+          targetSipTilt = smoothStep01((sipStateTimer - 0.32) / 0.52) * 0.65;
+          if (sipStateTimer >= 0.85) {
+            sipCycleState = 'sipping';
+            sipStateTimer = 0;
+          }
+        } else if (sipCycleState === 'sipping') {
+          const microSip = Math.sin(sipStateTimer * 5.6) * 0.08;
+          targetSip = 1;
+          targetSipTilt = 1 + microSip;
+          if (sipStateTimer >= 1.55) {
+            sipCycleState = 'lowering';
+            sipStateTimer = 0;
+          }
+        } else if (sipCycleState === 'lowering') {
+          const p = 1 - smoothStep01(sipStateTimer / 0.90);
+          targetSip = p;
+          targetSipTilt = smoothStep01(1 - sipStateTimer / 0.44);
+          if (sipStateTimer >= 0.90) {
+            sipCycleState = 'idle';
+            sipStateTimer = 0;
+            nextSipDelay = hoveredTarget === 1 ? 3.5 : 5.2;
+            postSipNodTimer = 0.65;
+          }
+        }
+      } else if (fallMix >= 0.12) {
+        // Cancel active sip during click-fall tumble
+        sipCycleState = 'idle';
+        sipStateTimer = 0;
+        nextSipDelay = 3.0;
+      }
+      wasHovered = hoveredTarget === 1;
+
+      if (postSipNodTimer > 0) {
+        postSipNodTimer = Math.max(0, postSipNodTimer - sipDt);
+      }
+      const nodPulse =
+        postSipNodTimer > 0 ? Math.sin((postSipNodTimer / 0.65) * Math.PI * 2) * 0.065 : 0;
+
+      sipAmount = THREE.MathUtils.damp(sipAmount, targetSip, 9, sipDt);
+      sipTiltAmount = THREE.MathUtils.damp(sipTiltAmount, targetSipTilt, 10, sipDt);
+
+      if (container && lastAttrState !== sipCycleState) {
+        lastAttrState = sipCycleState;
+        container.setAttribute('data-coffee-state', sipCycleState);
+      }
 
       const currentTravelNorm = travelNormRef?.current ?? 0.5;
       const instantTravelVel = (currentTravelNorm - prevTravelNorm) / Math.max(0.008, dt);
@@ -962,7 +1291,7 @@ export default function HeroGlassCube({
       );
 
       // Subtle breathing chest, lively hover bounce & startled fall flail
-      const hoverGroove = Math.sin(elapsed * 4.4) * hoverMix;
+      const hoverGroove = Math.sin(elapsed * 4.4) * hoverMix * (1 - sipAmount * 0.65);
       torsoGroup.scale.set(
         1 + breath * 0.008 + hoverMix * 0.012,
         1 + breath * 0.012 + Math.abs(hoverGroove) * 0.016 - fallMix * 0.03,
@@ -980,32 +1309,145 @@ export default function HeroGlassCube({
         Math.max(0, fallVel) * 0.42 +
         fallMix * 0.18;
 
-      // Expressive sassy head tilt + hover groove + tumbled head flop on fall
-      const hoverNod = Math.sin(elapsed * 5.2) * 0.058 * hoverMix;
-      const hoverTilt = Math.sin(elapsed * 2.6) * 0.085 * hoverMix;
+      // Expressive sassy head tilt + gentle tilt-back while sipping + cozy post-sip nod
+      const hoverNod = Math.sin(elapsed * 5.2) * 0.058 * hoverMix * (1 - sipAmount * 0.85);
+      const hoverTilt = Math.sin(elapsed * 2.6) * 0.085 * hoverMix * (1 - sipAmount * 0.75);
       const headRotX =
         (-0.02 +
-          py * (-0.14 - hoverMix * 0.08) +
+          py * (-0.14 - hoverMix * 0.08) * (1 - sipAmount * 0.72) +
           Math.sin(elapsed * 0.9) * 0.025 +
-          hoverNod) *
+          hoverNod -
+          sipTiltAmount * 0.19 +
+          nodPulse) *
           uprightWeight +
         fallMix * 0.24;
       const headRotY =
-        (px * (0.28 + hoverMix * 0.18) +
-          travelVel * 0.38 * (1 - hoverMix * 0.6) +
-          Math.sin(elapsed * 0.62) * 0.10) *
+        (px * (0.28 + hoverMix * 0.18) * (1 - sipAmount * 0.82) +
+          travelVel * 0.38 * (1 - hoverMix * 0.6) * (1 - sipAmount * 0.75) +
+          Math.sin(elapsed * 0.62) * 0.10 * (1 - sipAmount * 0.6)) *
         uprightWeight;
       const headRotZ =
         (0.035 +
-          idleTilt * 0.045 +
+          idleTilt * 0.045 * (1 - sipAmount * 0.5) +
           hoverTilt -
-          px * 0.055 -
-          travelVel * 0.08 * (1 - hoverMix * 0.6)) *
+          px * 0.055 * (1 - sipAmount * 0.6) -
+          travelVel * 0.08 * (1 - hoverMix * 0.6) -
+          sipAmount * 0.045) *
           uprightWeight +
         fallSide * fallMix * 0.22 +
         fallVel * 0.18;
 
       headPivot.rotation.set(headRotX, headRotY, headRotZ);
+
+      // =========================================================================
+      // COFFEE MUG + ARTICULATED 2-SEGMENT RIGHT ARM + RISING STEAM KINEMATICS
+      // =========================================================================
+      // Rest pose holds the cream ceramic mug clearly out beside her right cheek/ear
+      // so the mug, curved handle, sleeve, porcelain hand & steam all read boldly
+      // above SAMRA RAZZAQ against the deep crimson background.
+      const restX = 1.04 + Math.sin(elapsed * 1.1) * 0.018 + hoverMix * 0.03;
+      const restY = 0.22 + breath * 0.024 + Math.abs(hoverGroove) * 0.022;
+      const restZ = 0.42 + Math.cos(elapsed * 0.9) * 0.012;
+
+      // Sip pose brings the mug rim cleanly up to her mouth (rootGroup ~(0, 0.10, 0.66))
+      const sipX = 0.085;
+      const sipY = 0.05 + sipTiltAmount * 0.025;
+      const sipZ = 0.90;
+
+      const cupX =
+        THREE.MathUtils.lerp(restX, sipX, sipAmount) + fallSide * fallMix * 0.14;
+      const cupY =
+        THREE.MathUtils.lerp(restY, sipY, sipAmount) +
+        fallMix * 0.16 +
+        Math.max(0, fallVel) * 0.18;
+      const cupZ = THREE.MathUtils.lerp(restZ, sipZ, sipAmount) + fallMix * 0.06;
+
+      coffeeCupGroup.position.set(cupX, cupY, cupZ);
+
+      // Negative rotation.x tilts top of mug back (-Z) toward her lips when sipping
+      const cupRotX =
+        THREE.MathUtils.lerp(0.14 + breath * 0.025, -0.14, sipAmount) -
+        sipTiltAmount * 0.54 +
+        fallMix * 0.38 -
+        fallVel * 0.45;
+      const cupRotY =
+        THREE.MathUtils.lerp(-0.36, -0.48, sipAmount) +
+        Math.sin(elapsed * 0.8) * 0.03 * (1 - sipAmount);
+      const cupRotZ =
+        THREE.MathUtils.lerp(0.05, 0.08, sipAmount) +
+        fallSide * fallMix * 0.32 +
+        hoverGroove * 0.03;
+
+      _cupEuler.set(cupRotX, cupRotY, cupRotZ, 'YXZ');
+      _cupQuat.setFromEuler(_cupEuler);
+      coffeeCupGroup.quaternion.copy(_cupQuat);
+
+      // Articulated right upper arm (shoulder -> elbow) & forearm (elbow -> mug wrist)
+      const shoulderX = 0.48;
+      const shoulderY = -0.62 + breath * 0.01;
+      const shoulderZ = 0.03;
+
+      _elbowWorld.set(
+        THREE.MathUtils.lerp(0.92, 0.68, sipAmount),
+        THREE.MathUtils.lerp(-0.34, -0.28, sipAmount) + breath * 0.015,
+        THREE.MathUtils.lerp(0.20, 0.46, sipAmount),
+      );
+      rightElbowMesh.position.copy(_elbowWorld);
+
+      // Position upper arm capsule seamlessly between right shoulder & elbow
+      _forearmVec.set(
+        _elbowWorld.x - shoulderX,
+        _elbowWorld.y - shoulderY,
+        _elbowWorld.z - shoulderZ,
+      );
+      const upperLen = Math.max(0.05, _forearmVec.length());
+      _forearmMid.set(
+        (shoulderX + _elbowWorld.x) * 0.5,
+        (shoulderY + _elbowWorld.y) * 0.5,
+        (shoulderZ + _elbowWorld.z) * 0.5,
+      );
+      rightUpperArmMesh.position.copy(_forearmMid);
+      rightUpperArmMesh.scale.set(1, upperLen / 0.58, 1);
+      _forearmVec.normalize();
+      _armQuat.setFromUnitVectors(_upAxis, _forearmVec);
+      rightUpperArmMesh.quaternion.copy(_armQuat);
+
+      // Compute exact world/rootGroup wrist target on the mug handle/hand grip
+      _wristWorldPos.copy(_cupLocalGrip).applyQuaternion(_cupQuat).add(coffeeCupGroup.position);
+      _wristTarget.copy(_wristWorldPos);
+
+      _forearmVec.subVectors(_wristTarget, _elbowWorld);
+      const forearmLen = Math.max(0.1, _forearmVec.length());
+      _forearmMid.addVectors(_elbowWorld, _wristTarget).multiplyScalar(0.5);
+      rightForearmMesh.position.copy(_forearmMid);
+      rightForearmMesh.scale.set(1, forearmLen, 1);
+      _forearmVec.normalize();
+      _armQuat.setFromUnitVectors(_upAxis, _forearmVec);
+      rightForearmMesh.quaternion.copy(_armQuat);
+
+      // Position knit sweater cuff snugly around the wrist near the porcelain hand
+      _tmpVec.copy(_wristTarget).addScaledVector(_forearmVec, -0.055);
+      coffeeCuffMesh.position.copy(_tmpVec);
+      // Torus faces Z by default; orient its hole along forearm direction
+      coffeeCuffMesh.quaternion.copy(_armQuat);
+      coffeeCuffMesh.rotateX(Math.PI / 2);
+
+      // Animate rising translucent steam wisps straight upward from mug rim in rootGroup space
+      _cupRimPos.copy(_cupRimLocal).applyQuaternion(_cupQuat).add(coffeeCupGroup.position);
+      const steamIntensity = 1 - fallMix * 0.85;
+      for (let i = 0; i < steamWisps.length; i++) {
+        const w = steamWisps[i];
+        const phase = (elapsed * 0.44 + w.phaseOffset) % 1;
+        const riseY = phase * 0.72;
+        const swayX = Math.sin(elapsed * w.driftFreq + w.phaseOffset * Math.PI * 2) * w.driftAmp * (0.4 + phase);
+        const swayZ = Math.cos(elapsed * (w.driftFreq * 0.8) + w.phaseOffset * 5) * 0.02 * phase;
+
+        w.sprite.position.set(_cupRimPos.x + swayX, _cupRimPos.y + 0.05 + riseY, _cupRimPos.z + swayZ);
+        const sScale = 0.18 + phase * 0.30;
+        w.sprite.scale.set(sScale * 0.86, sScale * 1.18, 1);
+        const fade = Math.sin(phase * Math.PI);
+        w.mat.opacity = fade * 0.62 * steamIntensity * (1 - sipTiltAmount * 0.25);
+      }
 
       // Dangling gold earring harmonic pendulum swing reacting to tilt, travel & fall impact
       const headAccel = (headRotZ - prevHeadZ) / Math.max(0.008, dt);
@@ -1085,6 +1527,8 @@ export default function HeroGlassCube({
     function tick() {
       if (disposed) return;
       const now = performance.now();
+      const wallDt = Math.max(0.001, (now - prevWallMs) / 1000);
+      prevWallMs = now;
       const dt = Math.min(0.08, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const elapsed = (now - startTime) / 1000;
@@ -1102,7 +1546,7 @@ export default function HeroGlassCube({
       currentPy = THREE.MathUtils.damp(currentPy, targetPy, 4.5, dt);
       currentScroll = THREE.MathUtils.damp(currentScroll, targetScroll, 5.5, dt);
 
-      applyPose(elapsed, currentPx, currentPy, currentScroll, dt);
+      applyPose(elapsed, currentPx, currentPy, currentScroll, dt, wallDt);
       renderer.render(scene, camera);
 
       if (isSoftwareGl) {
@@ -1146,6 +1590,8 @@ export default function HeroGlassCube({
       knitTextures.bumpMap.dispose();
       faceTex.dispose();
       shadowTex.dispose();
+      coffeeSurfaceTex.dispose();
+      steamTex.dispose();
       envTarget.dispose();
       renderer.dispose();
 

@@ -1,10 +1,11 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
-import { motion, AnimatePresence, useScroll, useTransform, type PanInfo } from 'framer-motion';
-import { ArrowDown, ArrowRight, ArrowLeft, Image as ImageIcon } from 'lucide-react';
+import { motion, AnimatePresence, useScroll, useTransform, useReducedMotion, type PanInfo } from 'framer-motion';
+import { ArrowDown, ArrowRight, ArrowLeft } from 'lucide-react';
 import { CASE_STUDIES, type CaseStudy } from '../data/portfolioData';
 import caseWedrinkImg from '../assets/images/case_wedrink_portal_1797933915601.jpg';
 import casePakwayImg from '../assets/images/case_pakway_logistics_1797933916218.jpg';
-import caseBananawearImg from '../assets/images/case_bananawear_streetwear_1797933915765.jpg';
+// Hidden until public launch:
+// import caseBananawearImg from '../assets/images/case_bananawear_streetwear_1797933915765.jpg';
 import caseMusicoImg from '../assets/images/case_musico_desktop_1797933916420.jpg';
 import caseRutbaImg from '../assets/images/case_rutba_fashion_1797933915878.jpg';
 
@@ -43,6 +44,7 @@ const GALLERY_ITEMS = [
     image: '/assets/aistudio/image_8871ce59.png',
     fallbackImage: casePakwayImg,
   },
+  /* Hidden until public launch:
   {
     id: 'bananawear',
     badge: '04',
@@ -52,9 +54,10 @@ const GALLERY_ITEMS = [
     image: '/assets/aistudio/image_982703ee.png',
     fallbackImage: caseBananawearImg,
   },
+  */
   {
     id: 'musico',
-    badge: '05',
+    badge: '04',
     title: '13 Studio',
     subtitle: 'Streamlined DAW & Audio Production Software',
     category: 'DESKTOP APPS',
@@ -63,7 +66,7 @@ const GALLERY_ITEMS = [
   },
   {
     id: 'rutba',
-    badge: '06',
+    badge: '05',
     title: 'Rutba Storefront',
     subtitle: 'Luxury Fashion E-Commerce & Digital Boutique',
     category: 'E-COMMERCE',
@@ -72,7 +75,7 @@ const GALLERY_ITEMS = [
   },
   {
     id: 'retrofilm',
-    badge: '07',
+    badge: '06',
     title: 'RetroFilm',
     subtitle: 'Creative Visual Film & Retro Styling Desktop App',
     category: 'DESKTOP APPS',
@@ -111,7 +114,7 @@ const MAOMI_FULL_STUDY: CaseStudy = {
 
 const RETROFILM_FULL_STUDY: CaseStudy = {
   id: 'retrofilm',
-  index: '07',
+  index: '06',
   title: 'RetroFilm',
   subtitle: 'RetroFilm — Creative Visual Film Application for Windows.',
   category: 'sales-desktop',
@@ -140,36 +143,47 @@ const RETROFILM_FULL_STUDY: CaseStudy = {
 
 const FILTER_PILLS = ['ALL', 'B2B', 'EDTECH', 'E-COMMERCE', 'DESKTOP APPS'] as const;
 
-function PolaroidPhoto({
-  src,
-  alt,
-  fallbackLabel,
-}: {
+interface FloatingDeviceCutoutProps {
   src: string;
   alt: string;
-  fallbackLabel: string;
-}) {
-  const [failed, setFailed] = useState(false);
+  floatVariant: 'phone' | 'laptop';
+  prefersReducedMotion: boolean | null;
+  onClick?: () => void;
+  className?: string;
+}
 
-  if (failed) {
-    return (
-      <div className="flex aspect-square w-full flex-col items-center justify-center bg-[#731013] p-4 text-center text-[#F6F2EB]/90">
-        <ImageIcon className="h-6 w-6 opacity-75" />
-        <span className="mt-2 text-[11px] font-medium tracking-wide">{fallbackLabel}</span>
-      </div>
-    );
-  }
+function FloatingDeviceCutout({
+  src,
+  alt,
+  floatVariant,
+  prefersReducedMotion,
+  onClick,
+  className = '',
+}: FloatingDeviceCutoutProps) {
+  const isPhone = floatVariant === 'phone';
+  const floatClass = prefersReducedMotion
+    ? ''
+    : isPhone
+      ? 'animate-device-float-phone'
+      : 'animate-device-float-laptop';
 
   return (
-    <div className="aspect-square w-full overflow-hidden bg-[#731013]">
+    <motion.button
+      type="button"
+      onClick={onClick}
+      aria-label={alt}
+      whileHover={prefersReducedMotion ? undefined : { scale: 1.06, y: isPhone ? -8 : -6 }}
+      whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      className={`group relative block w-full cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F6F2EB] ${className}`}
+    >
       <img
         src={src}
         alt={alt}
         referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className="block h-full w-full object-cover object-center select-none"
+        className={`block h-auto w-full object-contain drop-shadow-[0_24px_34px_rgba(24,3,5,0.68)] transition-all duration-300 group-hover:drop-shadow-[0_32px_42px_rgba(24,3,5,0.85)] will-change-transform select-none ${floatClass}`}
       />
-    </div>
+    </motion.button>
   );
 }
 
@@ -181,18 +195,19 @@ export default function SampleProjectsSection({
   const lastWheelAtRef = useRef<number>(0);
   const [currentSlide, setCurrentSlide] = useState<0 | 1>(0);
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
+  const prefersReducedMotion = useReducedMotion();
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start end', 'end start'],
   });
 
-  // Parallax curves for floating polaroids on cover
-  const topRightY = useTransform(scrollYProgress, [0, 1], [-24, 24]);
-  const topRightRotate = useTransform(scrollYProgress, [0, 1], [3, 9]);
+  // Smooth parallax curves for floating device cutouts on cover
+  const topRightY = useTransform(scrollYProgress, [0, 1], [-12, 12]);
+  const topRightRotate = useTransform(scrollYProgress, [0, 1], [2, 7]);
 
-  const bottomLeftY = useTransform(scrollYProgress, [0, 1], [24, -22]);
-  const bottomLeftRotate = useTransform(scrollYProgress, [0, 1], [-4, -10]);
+  const bottomLeftY = useTransform(scrollYProgress, [0, 1], [12, -12]);
+  const bottomLeftRotate = useTransform(scrollYProgress, [0, 1], [-3, -8]);
 
   // Handle Drag Gesture: Dragging left on Slide 0 slides to Gallery (Slide 1)
   const handleDragEnd = useCallback(
@@ -314,33 +329,38 @@ export default function SampleProjectsSection({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -100 }}
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="relative mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-[1440px] flex-col justify-between px-5 py-8 sm:px-8 sm:py-10 md:px-12 md:py-12"
+              className="relative mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-[1440px] flex-col justify-between gap-2 px-5 py-5 sm:px-8 sm:py-6 md:px-12 md:py-7"
             >
-              {/* Top Row: Top-right clockwise-tilted Polaroid with scroll parallax */}
-              <div className="flex w-full justify-end pr-1 md:pr-10 lg:pr-16">
-                <motion.figure
+              {/* Top Row: Background-removed animated floating iPhone showcase */}
+              <div className="flex w-full justify-end pr-2 md:pr-10 lg:pr-16">
+                <motion.div
                   style={{ y: topRightY, rotate: topRightRotate }}
-                  initial={{ opacity: 0, y: 18 }}
+                  initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                  className="w-[118px] shrink-0 origin-center rounded-[2px] bg-[#F6F2EB] p-2 pb-4 shadow-[0_22px_42px_-12px_rgba(32,4,6,0.68)] ring-1 ring-black/10 sm:w-[150px] sm:p-2.5 sm:pb-6 md:w-[172px] md:p-2.5 md:pb-6 lg:w-[192px] will-change-transform"
+                  transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  className="w-[112px] shrink-0 origin-center sm:w-[142px] md:w-[166px] lg:w-[184px] will-change-transform"
                 >
-                  <PolaroidPhoto
-                    src="/assets/polaroid_mobile_preview.png"
-                    alt="Mobile e-commerce storefront interface preview held against a crimson studio backdrop"
-                    fallbackLabel="Mobile Commerce Preview"
+                  <FloatingDeviceCutout
+                    src="/assets/sample-phone-cutout.png"
+                    alt="Open PakWay mobile commerce case study"
+                    floatVariant="phone"
+                    prefersReducedMotion={prefersReducedMotion}
+                    onClick={() => {
+                      const pakway = GALLERY_ITEMS.find((g) => g.id === 'pakway');
+                      if (pakway) handleCardClick(pakway);
+                    }}
                   />
-                </motion.figure>
+                </motion.div>
               </div>
 
               {/* Centerpiece Typography: "Sample" script above-left of "PROJECTS" */}
-              <div className="relative z-20 mx-auto my-1 flex w-full max-w-[1120px] flex-col items-start py-1 sm:my-2">
+              <div className="relative z-20 mx-auto flex w-full max-w-[1120px] flex-col items-start">
                 <p
                   aria-hidden="true"
-                  className="mb-2 ml-1 -rotate-3 text-[#F6F2EB] select-none sm:mb-2.5 sm:ml-3 md:mb-3 md:ml-4"
+                  className="mb-1.5 ml-1 -rotate-3 text-[#F6F2EB] select-none sm:mb-2 sm:ml-3 md:ml-4"
                   style={{
                     fontFamily: 'var(--font-script)',
-                    fontSize: 'clamp(2.15rem, 4.8vw, 4.35rem)',
+                    fontSize: 'clamp(2.05rem, 4.4vw, 4rem)',
                     fontWeight: 600,
                     lineHeight: 0.95,
                     letterSpacing: '0.01em',
@@ -354,7 +374,7 @@ export default function SampleProjectsSection({
                   className="w-full text-center uppercase text-[#F6F2EB] select-none whitespace-nowrap"
                   style={{
                     fontFamily: 'var(--font-editorial)',
-                    fontSize: 'clamp(3.65rem, 14.5vw, 12.8rem)',
+                    fontSize: 'clamp(3.45rem, 13vw, 11.4rem)',
                     fontWeight: 400,
                     lineHeight: 0.88,
                     letterSpacing: '-0.01em',
@@ -364,7 +384,7 @@ export default function SampleProjectsSection({
                 </h2>
 
                 {/* Prompt button to slide left into Project Gallery */}
-                <div className="mx-auto mt-4 flex items-center justify-center">
+                <div className="mx-auto mt-3.5 flex items-center justify-center">
                   <button
                     type="button"
                     onClick={() => setCurrentSlide(1)}
@@ -377,21 +397,26 @@ export default function SampleProjectsSection({
                 </div>
               </div>
 
-              {/* Bottom Row: Bottom-left counter-clockwise Polaroid + Navigation Cue */}
+              {/* Bottom Row: Background-removed animated floating MacBook showcase + Navigation Cue */}
               <div className="relative flex w-full flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between md:pl-8 lg:pl-14">
-                <motion.figure
+                <motion.div
                   style={{ y: bottomLeftY, rotate: bottomLeftRotate }}
-                  initial={{ opacity: 0, y: 18 }}
+                  initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                  className="w-[122px] shrink-0 origin-center rounded-[2px] bg-[#F6F2EB] p-2 pb-4 shadow-[0_22px_42px_-12px_rgba(32,4,6,0.68)] ring-1 ring-black/10 sm:w-[154px] sm:p-2.5 sm:pb-6 md:w-[176px] md:p-2.5 md:pb-6 lg:w-[196px] will-change-transform"
+                  transition={{ duration: 0.65, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+                  className="w-[162px] shrink-0 origin-center sm:w-[208px] md:w-[242px] lg:w-[268px] will-change-transform"
                 >
-                  <PolaroidPhoto
-                    src="/assets/polaroid_workspace_desk.png"
-                    alt="Desk workspace preview with laptop web showcase and crimson studio lamp"
-                    fallbackLabel="Web Workspace Preview"
+                  <FloatingDeviceCutout
+                    src="/assets/sample-laptop-cutout.png"
+                    alt="Open WeDrink B2B web dashboard case study"
+                    floatVariant="laptop"
+                    prefersReducedMotion={prefersReducedMotion}
+                    onClick={() => {
+                      const wedrink = GALLERY_ITEMS.find((g) => g.id === 'wedrink');
+                      if (wedrink) handleCardClick(wedrink);
+                    }}
                   />
-                </motion.figure>
+                </motion.div>
 
                 <div className="flex w-full justify-center sm:w-auto sm:pb-1 md:pr-4">
                   <button

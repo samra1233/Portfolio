@@ -2,7 +2,8 @@ import caseWedrinkImg from '../assets/images/case_wedrink_portal_1797933915601.j
 import caseRutbaImg from '../assets/images/case_rutba_fashion_1797933915878.jpg';
 import casePakwayImg from '../assets/images/case_pakway_logistics_1797933916218.jpg';
 import caseMuhasbaImg from '../assets/images/case_muhasba_b2b_1797933915568.jpg';
-import caseBananawearImg from '../assets/images/case_bananawear_streetwear_1797933915765.jpg';
+// Hidden until public launch:
+// import caseBananawearImg from '../assets/images/case_bananawear_streetwear_1797933915765.jpg';
 import caseMusicoImg from '../assets/images/case_musico_desktop_1797933916420.jpg';
 
 export type ServiceOption =
@@ -199,7 +200,7 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
   {
     id: 'rutba',
-    index: '06',
+    index: '02',
     title: 'Rutba Storefront',
     subtitle: 'Rutba Storefront — Pakistani Luxury Fashion Digital Boutique.',
     category: 'ecommerce',
@@ -278,6 +279,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     stack: ['Pipeline Operations', 'B2B Outreach', 'Target Calibration', 'Market Validation'],
     serviceValue: 'B2B Sales & Operations',
   },
+  /* Hidden until public launch:
   {
     id: 'bananawear',
     index: '04',
@@ -307,6 +309,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     stack: ['Next.js / React', 'Vercel Deployment', 'D2C Storefront', 'Streetwear Brand'],
     serviceValue: 'Shopify & E-Commerce',
   },
+  */
   {
     id: 'musico',
     index: '05',

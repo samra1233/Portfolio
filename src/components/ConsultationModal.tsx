@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Calendar, Clock, MessageCircle, Mail, Check } from 'lucide-react';
+import { X, Calendar, Clock, Loader2, MessageCircle, Mail, Check } from 'lucide-react';
 import {
   CONSULTATION_TIME_SLOTS,
   CONTACT_INFO,
@@ -10,11 +10,15 @@ import {
 } from '../data/portfolioData';
 import {
   CONSULTATION_STORAGE_KEY,
+  buildConsultationGmailUrl,
   buildConsultationMailto,
   buildConsultationMessage,
   buildWhatsAppUrl,
   getUpcomingConsultationDays,
+  isValidEmail,
+  sendEmailViaFormSubmit,
   type ConsultationDetails,
+  type EmailSendState,
 } from '../utils/portfolioLogic';
 
 interface ConsultationModalProps {
@@ -34,8 +38,11 @@ export default function ConsultationModal({
   const [selectedTime, setSelectedTime] = useState<string>(CONSULTATION_TIME_SLOTS[2]);
   const [service, setService] = useState<ServiceOption>(defaultService);
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
   const [error, setError] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const [emailStatus, setEmailStatus] = useState<EmailSendState | null>(null);
   const [confirmed, setConfirmed] = useState<ConsultationDetails | null>(null);
 
   useEffect(() => {
@@ -45,6 +52,7 @@ export default function ConsultationModal({
   useEffect(() => {
     if (!isOpen) return;
     setError('');
+    setEmailStatus(null);
     setConfirmed(null);
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -68,22 +76,47 @@ export default function ConsultationModal({
     timeSlot: selectedTime,
     service,
     name: name.trim(),
+    email: email.trim(),
     company: company.trim(),
   });
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
+    if (isSending) return;
     if (!name.trim() || name.trim().length < 2) {
       setError('Please enter your name before confirming the meeting slot.');
       return;
     }
+    if (!email.trim() || !isValidEmail(email)) {
+      setError('Please enter a valid email address so Samra can send the invite.');
+      return;
+    }
     setError('');
+    setIsSending(true);
     const details = buildDetails();
-    setConfirmed(details);
     try {
       window.localStorage.setItem(CONSULTATION_STORAGE_KEY, JSON.stringify(details));
     } catch {
       // Ignore storage issues
     }
+
+    const sendResult = await sendEmailViaFormSubmit(
+      {
+        _subject: `Consultation Request — ${details.dateLabel} at ${details.timeSlot} PKT (${details.service})`,
+        _replyto: details.email ?? '',
+        Inquiry_Type: 'Consultation Booking',
+        Date: details.dateLabel,
+        Time: `${details.timeSlot} PKT (UTC+5)`,
+        Service: details.service,
+        Name: details.name,
+        Email: details.email ?? '',
+        Company: details.company || 'Not specified',
+      },
+      CONTACT_INFO.email,
+    );
+
+    setEmailStatus(sendResult.state);
+    setConfirmed(details);
+    setIsSending(false);
   };
 
   if (typeof document === 'undefined') return null;
@@ -137,7 +170,7 @@ export default function ConsultationModal({
                     </div>
                     <div>
                       <h3 className="text-lg font-bold text-[#6E0F14]">
-                        Meeting slot selected
+                        {emailStatus === 'sent' ? 'Consultation request sent' : 'Meeting slot selected'}
                       </h3>
                       <p className="text-xs font-medium text-[#5A514C]">
                         {confirmed.dateLabel} at {confirmed.timeSlot} PKT · {confirmed.service}
@@ -146,18 +179,47 @@ export default function ConsultationModal({
                   </div>
 
                   <p className="text-sm leading-relaxed text-[#3A3330]">
-                    Your consultation request is ready. Confirm directly on WhatsApp (
-                    <span className="font-mono font-semibold whitespace-nowrap text-[#6E0F14]">
-                      {CONTACT_INFO.whatsappDisplay}
-                    </span>
-                    ) or email (
-                    <span className="font-semibold whitespace-nowrap text-[#6E0F14]">
-                      {CONTACT_INFO.email}
-                    </span>
-                    ) using the links below.
+                    {emailStatus === 'sent' ? (
+                      <>
+                        Your slot has been emailed to{' '}
+                        <span className="font-semibold whitespace-nowrap text-[#6E0F14]">
+                          {CONTACT_INFO.email}
+                        </span>
+                        . You can also message on WhatsApp (
+                        <span className="font-semibold tabular-nums whitespace-nowrap text-[#6E0F14]">
+                          {CONTACT_INFO.whatsappDisplay}
+                        </span>
+                        ) for instant confirmation.
+                      </>
+                    ) : emailStatus === 'needs_activation' ? (
+                      <>
+                        One-time email activation sent to{' '}
+                        <span className="font-semibold whitespace-nowrap text-[#6E0F14]">
+                          {CONTACT_INFO.email}
+                        </span>
+                        . Please click Confirm in that email, or send your slot directly via Gmail or WhatsApp below.
+                      </>
+                    ) : (
+                      <>
+                        Your consultation request is ready. Confirm directly via WhatsApp (
+                        <span className="font-semibold tabular-nums whitespace-nowrap text-[#6E0F14]">
+                          {CONTACT_INFO.whatsappDisplay}
+                        </span>
+                        ) or open Gmail below.
+                      </>
+                    )}
                   </p>
 
                   <div className="flex flex-wrap gap-3">
+                    <a
+                      href={buildConsultationGmailUrl(confirmed, CONTACT_INFO.email)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-br from-[#A11A21] via-[#8B1518] to-[#650D11] px-5 py-2.5 text-sm font-semibold text-[#F7F2EB] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_22px_-10px_rgba(110,15,20,0.55)] transition-all hover:from-[#8B1518] hover:to-[#560A0D]"
+                    >
+                      <Mail className="h-4 w-4" />
+                      Open in Gmail
+                    </a>
                     <a
                       href={buildWhatsAppUrl(
                         buildConsultationMessage(confirmed),
@@ -165,22 +227,28 @@ export default function ConsultationModal({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#8B1518] px-5 py-2.5 text-sm font-semibold text-[#F7F2EB] transition-colors hover:bg-[#6E0F14]"
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                      Open WhatsApp
-                    </a>
-                    <a
-                      href={buildConsultationMailto(confirmed, CONTACT_INFO.email)}
                       className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#8B1518]/25 bg-white px-5 py-2.5 text-sm font-semibold text-[#6E0F14] transition-colors hover:border-[#8B1518]"
                     >
-                      <Mail className="h-4 w-4" />
-                      Send Email
+                      <MessageCircle className="h-4 w-4 text-[#A31B24]" />
+                      Open WhatsApp
+                    </a>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#8B1518]/12 pt-4">
+                    <a
+                      href={buildConsultationMailto(confirmed, CONTACT_INFO.email)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5A514C] hover:text-[#6E0F14]"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      Open default Mail app
                     </a>
                     <button
                       type="button"
-                      onClick={() => setConfirmed(null)}
-                      className="ml-auto text-xs font-semibold text-[#6E0F14]/80 hover:text-[#6E0F14] cursor-pointer"
+                      onClick={() => {
+                        setEmailStatus(null);
+                        setConfirmed(null);
+                      }}
+                      className="text-xs font-semibold text-[#6E0F14]/80 hover:text-[#6E0F14] cursor-pointer"
                     >
                       Change time
                     </button>
@@ -278,6 +346,26 @@ export default function ConsultationModal({
                       />
                     </div>
                     <div>
+                      <label htmlFor="consult-email" className="block text-xs font-bold text-[#6E0F14]">
+                        Your Email <span className="text-[#A31B24]">*</span>
+                      </label>
+                      <input
+                        id="consult-email"
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (error) setError('');
+                        }}
+                        placeholder="you@company.com"
+                        className="mt-1.5 w-full rounded-xl border border-[#8B1518]/20 bg-white px-3.5 py-2.5 text-sm text-[#1A1412] placeholder:text-[#8E847E] focus:border-[#8B1518] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
                       <label htmlFor="consult-company" className="block text-xs font-bold text-[#6E0F14]">
                         Company / Brand
                       </label>
@@ -290,24 +378,24 @@ export default function ConsultationModal({
                         className="mt-1.5 w-full rounded-xl border border-[#8B1518]/20 bg-white px-3.5 py-2.5 text-sm text-[#1A1412] placeholder:text-[#8E847E] focus:border-[#8B1518] focus:outline-none"
                       />
                     </div>
-                  </div>
 
-                  <div>
-                    <label htmlFor="consult-service" className="block text-xs font-bold text-[#6E0F14]">
-                      Topic / Service
-                    </label>
-                    <select
-                      id="consult-service"
-                      value={service}
-                      onChange={(e) => setService(e.target.value as ServiceOption)}
-                      className="mt-1.5 w-full rounded-xl border border-[#8B1518]/20 bg-white px-3.5 py-2.5 text-sm text-[#1A1412] focus:border-[#8B1518] focus:outline-none"
-                    >
-                      {SERVICE_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt} className="bg-white text-[#1A1412]">
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
+                    <div>
+                      <label htmlFor="consult-service" className="block text-xs font-bold text-[#6E0F14]">
+                        Topic / Service
+                      </label>
+                      <select
+                        id="consult-service"
+                        value={service}
+                        onChange={(e) => setService(e.target.value as ServiceOption)}
+                        className="mt-1.5 w-full rounded-xl border border-[#8B1518]/20 bg-white px-3.5 py-2.5 text-sm text-[#1A1412] focus:border-[#8B1518] focus:outline-none"
+                      >
+                        {SERVICE_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt} className="bg-white text-[#1A1412]">
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   {error && (
@@ -321,10 +409,20 @@ export default function ConsultationModal({
                     <button
                       type="button"
                       onClick={handleConfirm}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#8B1518] px-4 py-2.5 text-sm font-semibold text-[#F7F2EB] transition-colors hover:bg-[#6E0F14] whitespace-nowrap cursor-pointer"
+                      disabled={isSending}
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-[#A11A21] via-[#8B1518] to-[#650D11] px-4 py-2.5 text-sm font-semibold text-[#F7F2EB] shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_22px_-10px_rgba(110,15,20,0.55)] transition-all hover:from-[#8B1518] hover:to-[#560A0D] disabled:cursor-wait disabled:opacity-80 whitespace-nowrap cursor-pointer"
                     >
-                      <Calendar className="h-4 w-4" />
-                      Reserve This Slot
+                      {isSending ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Sending...
+                        </>
+                      ) : (
+                        <>
+                          <Calendar className="h-4 w-4" />
+                          Reserve This Slot
+                        </>
+                      )}
                     </button>
 
                     <a

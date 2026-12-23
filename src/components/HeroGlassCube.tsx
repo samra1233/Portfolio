@@ -373,18 +373,24 @@ export interface HeroFallState {
   side: number;
 }
 
+export type CoffeeSipState = 'idle' | 'lifting' | 'sipping' | 'lowering';
+
 export interface HeroGlassCubeProps {
   travelNormRef?: MutableRefObject<number>;
   isHoveredRef?: MutableRefObject<boolean>;
   fallRef?: MutableRefObject<HeroFallState>;
+  onCoffeeStateChange?: (state: CoffeeSipState) => void;
 }
 
 export default function HeroGlassCube({
   travelNormRef,
   isHoveredRef,
   fallRef,
+  onCoffeeStateChange,
 }: HeroGlassCubeProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const onCoffeeStateChangeRef = useRef(onCoffeeStateChange);
+  onCoffeeStateChangeRef.current = onCoffeeStateChange;
   const [fallbackActive, setFallbackActive] = useState(false);
 
   useEffect(() => {
@@ -1252,6 +1258,7 @@ export default function HeroGlassCube({
       if (container && lastAttrState !== sipCycleState) {
         lastAttrState = sipCycleState;
         container.setAttribute('data-coffee-state', sipCycleState);
+        onCoffeeStateChangeRef.current?.(sipCycleState);
       }
 
       const currentTravelNorm = travelNormRef?.current ?? 0.5;

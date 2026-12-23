@@ -16,9 +16,9 @@ const EXPERIENCES: ExperienceItem[] = [
   },
   {
     id: 'rutba',
-    role: 'Rutba & Bananawear (E-Commerce):',
+    role: 'Rutba (E-Commerce):',
     description:
-      'Engineered custom luxury storefronts with an integrated admin catalog CMS.',
+      'Engineered a custom luxury storefront with an integrated admin catalog CMS.',
   },
   {
     id: 'pakway',

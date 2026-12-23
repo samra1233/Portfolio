@@ -38,7 +38,15 @@ export interface ConsultationDetails {
   timeSlot: string;
   service: ServiceOption;
   name: string;
+  email?: string;
   company: string;
+}
+
+export type EmailSendState = 'sent' | 'needs_activation' | 'error';
+
+export interface EmailSendResult {
+  state: EmailSendState;
+  message: string;
 }
 
 export interface ConsultationDayOption {
@@ -107,6 +115,22 @@ export function buildInquiryMailto(
   return `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
+export function buildGmailComposeUrl(
+  subject: string,
+  body: string,
+  recipient: string = DEFAULT_INQUIRY_EMAIL,
+): string {
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(recipient)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+export function buildInquiryGmailUrl(
+  values: InquiryFormValues,
+  recipient: string = DEFAULT_INQUIRY_EMAIL,
+): string {
+  const subject = `B2B Project Inquiry — ${values.company.trim() || 'New Project'} (${values.service})`;
+  return buildGmailComposeUrl(subject, buildInquiryBriefText(values), recipient);
+}
+
 export function buildWhatsAppUrl(
   message: string,
   phone: string = DEFAULT_WHATSAPP_NUMBER,
@@ -132,6 +156,7 @@ export function buildConsultationMessage(details: ConsultationDetails): string {
     `Service: ${details.service}`,
   ];
   if (details.name.trim()) lines.push(`Name: ${details.name.trim()}`);
+  if (details.email?.trim()) lines.push(`Email: ${details.email.trim()}`);
   if (details.company.trim()) lines.push(`Company / Brand: ${details.company.trim()}`);
   return lines.join('\n');
 }
@@ -143,6 +168,74 @@ export function buildConsultationMailto(
   const subject = `Consultation Request — ${details.dateLabel} at ${details.timeSlot} PKT (${details.service})`;
   const body = buildConsultationMessage(details);
   return `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+export function buildConsultationGmailUrl(
+  details: ConsultationDetails,
+  recipient: string = DEFAULT_INQUIRY_EMAIL,
+): string {
+  const subject = `Consultation Request — ${details.dateLabel} at ${details.timeSlot} PKT (${details.service})`;
+  return buildGmailComposeUrl(subject, buildConsultationMessage(details), recipient);
+}
+
+export function isValidEmail(email: string): boolean {
+  return EMAIL_PATTERN.test(email.trim());
+}
+
+export async function sendEmailViaFormSubmit(
+  payload: Record<string, string>,
+  recipient: string = DEFAULT_INQUIRY_EMAIL,
+): Promise<EmailSendResult> {
+  try {
+    const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(recipient)}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        ...payload,
+        _captcha: 'false',
+        _template: 'table',
+      }),
+    });
+
+    const data = (await response.json().catch(() => null)) as {
+      success?: boolean | string;
+      message?: string;
+    } | null;
+
+    const rawMessage = typeof data?.message === 'string' ? data.message : '';
+    const lowerMessage = rawMessage.toLowerCase();
+
+    if (
+      lowerMessage.includes('activat') ||
+      lowerMessage.includes('confirm') ||
+      lowerMessage.includes('verify')
+    ) {
+      return {
+        state: 'needs_activation',
+        message: rawMessage || 'Form requires one-time email activation.',
+      };
+    }
+
+    if (response.ok && (data?.success === true || data?.success === 'true')) {
+      return {
+        state: 'sent',
+        message: rawMessage || 'Email sent successfully.',
+      };
+    }
+
+    return {
+      state: 'error',
+      message: rawMessage || 'Could not deliver automatically right now.',
+    };
+  } catch {
+    return {
+      state: 'error',
+      message: 'Network error while sending email.',
+    };
+  }
 }
 
 export function getUpcomingConsultationDays(

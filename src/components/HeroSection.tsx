@@ -1,12 +1,13 @@
-import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
+  AnimatePresence,
   motion,
   useAnimationFrame,
   useMotionValue,
   useReducedMotion,
   useTransform,
 } from 'framer-motion';
-import HeroGlassCube, { type HeroFallState } from './HeroGlassCube';
+import HeroGlassCube, { type CoffeeSipState, type HeroFallState } from './HeroGlassCube';
 
 interface HeroSectionProps {
   onBookCall: () => void;
@@ -15,6 +16,15 @@ interface HeroSectionProps {
 }
 
 type FallPhase = 'idle' | 'falling' | 'fallen' | 'rising';
+
+const COFFEE_QUOTES = [
+  'Enjoy your coffee.',
+  'Fresh coffee, big ideas.',
+  'Thinking about the next build.',
+  'Sip slow, ship fast.',
+  'Good coffee, better systems.',
+  'Brewing something thoughtful.',
+] as const;
 
 export default function HeroSection(_props: HeroSectionProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -39,6 +49,45 @@ export default function HeroSection(_props: HeroSectionProps) {
   const hoverTargetPctRef = useRef(50);
   const isLockedPausedRef = useRef(false);
 
+  // Synced editorial speech bubble state during the coffee-drinking sip cycle
+  const [bubbleVisible, setBubbleVisible] = useState(false);
+  const [quoteIndex, setQuoteIndex] = useState(0);
+  const [bubbleSide, setBubbleSide] = useState<'right' | 'left'>('right');
+  const bubbleSideRef = useRef<'right' | 'left'>('right');
+  const hideBubbleTimerRef = useRef<number | null>(null);
+
+  const clearHideTimer = useCallback(() => {
+    if (hideBubbleTimerRef.current !== null) {
+      window.clearTimeout(hideBubbleTimerRef.current);
+      hideBubbleTimerRef.current = null;
+    }
+  }, []);
+
+  const handleCoffeeStateChange = useCallback(
+    (state: CoffeeSipState) => {
+      if (fallPhaseRef.current !== 'idle') {
+        clearHideTimer();
+        setBubbleVisible(false);
+        return;
+      }
+
+      if (state === 'sipping') {
+        clearHideTimer();
+        setQuoteIndex((prev) => (prev + 1) % COFFEE_QUOTES.length);
+        setBubbleVisible(true);
+      } else if (state === 'idle') {
+        clearHideTimer();
+        hideBubbleTimerRef.current = window.setTimeout(() => {
+          setBubbleVisible(false);
+          hideBubbleTimerRef.current = null;
+        }, 1400);
+      }
+    },
+    [clearHideTimer],
+  );
+
+  useEffect(() => clearHideTimer, [clearHideTimer]);
+
   const getMaxFallPx = () =>
     Math.min(265, Math.max(145, window.innerHeight * 0.27));
 
@@ -61,6 +110,8 @@ export default function HeroSection(_props: HeroSectionProps) {
 
     if (fallPhaseRef.current === 'idle' || fallPhaseRef.current === 'rising') {
       // Trigger startled knock-up hop + gravity fall down
+      clearHideTimer();
+      setBubbleVisible(false);
       fallRef.current.side = fallRef.current.side === 1 ? -1 : 1;
       fallPhaseRef.current = 'falling';
       fallVyRef.current = -180;
@@ -163,6 +214,12 @@ export default function HeroSection(_props: HeroSectionProps) {
       leftPct.set(next);
       travelNormRef.current = next / 100;
 
+      const hoverSide: 'right' | 'left' = next > 52 ? 'left' : 'right';
+      if (hoverSide !== bubbleSideRef.current) {
+        bubbleSideRef.current = hoverSide;
+        setBubbleSide(hoverSide);
+      }
+
       const cosVal = Math.max(-1, Math.min(1, (50 - next) / 44));
       const baseAngle = Math.acos(cosVal);
       phaseRef.current = dirRef.current >= 0 ? baseAngle : Math.PI * 2 - baseAngle;
@@ -178,6 +235,13 @@ export default function HeroSection(_props: HeroSectionProps) {
     const next = 50 - 44 * Math.cos(phaseRef.current);
     leftPct.set(next);
     travelNormRef.current = next / 100;
+
+    // Flip speech bubble inward whenever character crosses center so it never clips viewport edges
+    const desiredSide: 'right' | 'left' = next > 52 ? 'left' : 'right';
+    if (desiredSide !== bubbleSideRef.current) {
+      bubbleSideRef.current = desiredSide;
+      setBubbleSide(desiredSide);
+    }
   });
 
   return (
@@ -279,7 +343,52 @@ export default function HeroSection(_props: HeroSectionProps) {
                   travelNormRef={travelNormRef}
                   isHoveredRef={isHoveredRef}
                   fallRef={fallRef}
+                  onCoffeeStateChange={handleCoffeeStateChange}
                 />
+
+                {/* Editorial warm-cream floating speech bubble synced to coffee sips */}
+                <AnimatePresence mode="wait">
+                  {bubbleVisible && (
+                    <motion.div
+                      key={`${quoteIndex}-${bubbleSide}`}
+                      role="status"
+                      aria-live="polite"
+                      data-testid="coffee-speech-bubble"
+                      initial={
+                        prefersReducedMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, scale: 0.9, y: 6 }
+                      }
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={
+                        prefersReducedMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, scale: 0.94, y: 4 }
+                      }
+                      transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                      className={`pointer-events-none absolute top-[19%] z-40 w-max max-w-[200px] sm:max-w-[235px] ${
+                        bubbleSide === 'right'
+                          ? 'left-[79%] sm:left-[78%] origin-bottom-left'
+                          : 'right-[79%] sm:right-[78%] origin-bottom-right'
+                      }`}
+                    >
+                      <div className="relative rounded-2xl border border-[#8B1518]/18 bg-[#F6F2EB] px-4 py-2.5 text-left text-[13px] font-semibold leading-snug tracking-[0.01em] text-[#8B1518] shadow-[0_14px_30px_-10px_rgba(32,4,6,0.5)] sm:px-4.5 sm:py-2.5 sm:text-[14px]">
+                        <span style={{ fontFamily: 'var(--font-jakarta)' }}>
+                          {COFFEE_QUOTES[quoteIndex]}
+                        </span>
+                        {/* Crisp speech tail pointing gently toward the character */}
+                        <span
+                          aria-hidden="true"
+                          className={`absolute bottom-2.5 h-2.5 w-2.5 rotate-45 bg-[#F6F2EB] ${
+                            bubbleSide === 'right'
+                              ? '-left-[5px] border-b border-l border-[#8B1518]/18'
+                              : '-right-[5px] border-t border-r border-[#8B1518]/18'
+                          }`}
+                        />
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </motion.div>
             </motion.div>
           </div>

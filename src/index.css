@@ -163,6 +163,44 @@
   animation: editorial-scroll-cue 2.2s ease-in-out infinite;
 }
 
+@keyframes device-float-phone {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(4px, -11px, 0) rotate(2.4deg);
+  }
+  50% {
+    transform: translate3d(-2px, -4px, 0) rotate(-1.2deg);
+  }
+  75% {
+    transform: translate3d(3px, -13px, 0) rotate(1.8deg);
+  }
+}
+
+@keyframes device-float-laptop {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate3d(-4px, 10px, 0) rotate(-2.1deg);
+  }
+  50% {
+    transform: translate3d(3px, -4px, 0) rotate(1.4deg);
+  }
+  75% {
+    transform: translate3d(-2px, 11px, 0) rotate(-1.6deg);
+  }
+}
+
+.animate-device-float-phone {
+  animation: device-float-phone 6.2s ease-in-out infinite;
+}
+
+.animate-device-float-laptop {
+  animation: device-float-laptop 7s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -1,6 +1,12 @@
-import { motion } from 'framer-motion';
-import { ChevronDown } from 'lucide-react';
-import HeroGlassCube from './HeroGlassCube';
+import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  motion,
+  useAnimationFrame,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from 'framer-motion';
+import HeroGlassCube, { type HeroFallState } from './HeroGlassCube';
 
 interface HeroSectionProps {
   onBookCall: () => void;
@@ -8,19 +14,171 @@ interface HeroSectionProps {
   onScrollDown?: () => void;
 }
 
-export default function HeroSection({ onExploreWork, onScrollDown }: HeroSectionProps) {
-  const handleScrollDown = () => {
-    if (onScrollDown) {
-      onScrollDown();
+type FallPhase = 'idle' | 'falling' | 'fallen' | 'rising';
+
+export default function HeroSection(_props: HeroSectionProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const travelNormRef = useRef(0.06);
+  const isHoveredRef = useRef(false);
+
+  const fallRef = useRef<HeroFallState>({ amount: 0, vel: 0, side: 1 });
+  const fallPhaseRef = useRef<FallPhase>('idle');
+  const fallYPosRef = useRef(0);
+  const fallVyRef = useRef(0);
+  const fallTimerRef = useRef(0);
+  const fallY = useMotionValue(0);
+
+  const leftPct = useMotionValue(prefersReducedMotion ? 50 : 6);
+  const leftStyle = useTransform(leftPct, (v) => `${v.toFixed(3)}%`);
+
+  const phaseRef = useRef(0);
+  const dirRef = useRef(1);
+  const isTrackHoveredRef = useRef(false);
+  const isDirectCharHoveredRef = useRef(false);
+  const hoverTargetPctRef = useRef(50);
+  const isLockedPausedRef = useRef(false);
+
+  const getMaxFallPx = () =>
+    Math.min(265, Math.max(145, window.innerHeight * 0.27));
+
+  const handleCharacterClick = () => {
+    if (prefersReducedMotion) {
+      if (fallPhaseRef.current === 'idle') {
+        const maxFall = getMaxFallPx();
+        fallPhaseRef.current = 'fallen';
+        fallYPosRef.current = maxFall;
+        fallY.set(maxFall);
+        fallRef.current = { amount: 1, vel: 0, side: fallRef.current.side * -1 };
+      } else {
+        fallPhaseRef.current = 'idle';
+        fallYPosRef.current = 0;
+        fallY.set(0);
+        fallRef.current = { ...fallRef.current, amount: 0, vel: 0 };
+      }
       return;
     }
-    const nextSection = document.getElementById('disciplines');
-    if (nextSection) {
-      nextSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else {
-      onExploreWork();
+
+    if (fallPhaseRef.current === 'idle' || fallPhaseRef.current === 'rising') {
+      // Trigger startled knock-up hop + gravity fall down
+      fallRef.current.side = fallRef.current.side === 1 ? -1 : 1;
+      fallPhaseRef.current = 'falling';
+      fallVyRef.current = -180;
+      fallTimerRef.current = 0;
+    } else if (fallPhaseRef.current === 'fallen') {
+      // Click while down to bounce right back up early
+      fallPhaseRef.current = 'rising';
+      fallTimerRef.current = 0;
     }
   };
+
+  const updateTrackPointer = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const pct = Math.max(
+      6,
+      Math.min(94, ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100),
+    );
+    hoverTargetPctRef.current = pct;
+  };
+
+  useAnimationFrame((_, delta) => {
+    if (prefersReducedMotion) return;
+    const dt = Math.min(0.05, Math.max(0.001, delta / 1000));
+    const maxFall = getMaxFallPx();
+
+    // 1. Update gravity click-fall physics when active
+    if (fallPhaseRef.current === 'falling') {
+      fallVyRef.current += 2500 * dt;
+      fallYPosRef.current += fallVyRef.current * dt;
+
+      if (fallYPosRef.current >= maxFall) {
+        fallYPosRef.current = maxFall;
+        if (Math.abs(fallVyRef.current) > 130) {
+          fallVyRef.current = -fallVyRef.current * 0.34;
+        } else {
+          fallVyRef.current = 0;
+          fallPhaseRef.current = 'fallen';
+          fallTimerRef.current = 0;
+        }
+      } else if (fallYPosRef.current < -18) {
+        fallYPosRef.current = -18;
+      }
+
+      fallY.set(fallYPosRef.current);
+      fallRef.current.amount = Math.max(0, Math.min(1, fallYPosRef.current / maxFall));
+      fallRef.current.vel = fallVyRef.current / 900;
+    } else if (fallPhaseRef.current === 'fallen') {
+      fallTimerRef.current += dt;
+      fallRef.current.amount = 1;
+      fallRef.current.vel = 0;
+      if (fallTimerRef.current >= 2.8) {
+        fallPhaseRef.current = 'rising';
+        fallTimerRef.current = 0;
+      }
+    } else if (fallPhaseRef.current === 'rising') {
+      fallYPosRef.current *= Math.exp(-6.5 * dt);
+      if (fallYPosRef.current <= 0.8) {
+        fallYPosRef.current = 0;
+        fallPhaseRef.current = 'idle';
+      }
+      fallY.set(fallYPosRef.current);
+      fallRef.current.amount = Math.max(0, Math.min(1, fallYPosRef.current / maxFall));
+      fallRef.current.vel = -fallYPosRef.current / maxFall;
+    }
+
+    // Freeze horizontal S-to-Q travel while fallen or mid-fall
+    if (fallPhaseRef.current !== 'idle') {
+      isHoveredRef.current = false;
+      return;
+    }
+
+    const cur = leftPct.get();
+
+    if (isDirectCharHoveredRef.current) {
+      // Directly hovering the 3D character: stop sliding right here & animate playfully
+      isLockedPausedRef.current = true;
+      isHoveredRef.current = true;
+      return;
+    }
+
+    if (isTrackHoveredRef.current) {
+      const target = hoverTargetPctRef.current;
+      const diff = target - cur;
+      const absDiff = Math.abs(diff);
+
+      if ((isLockedPausedRef.current && absDiff <= 14) || absDiff <= 4.5) {
+        // Reached cursor on the name track: hold position & animate
+        isLockedPausedRef.current = true;
+        isHoveredRef.current = true;
+        return;
+      }
+
+      // Cursor moved along the name away from character: glide smoothly toward cursor
+      isLockedPausedRef.current = false;
+      isHoveredRef.current = false;
+      const next = cur + diff * (1 - Math.exp(-5.5 * dt));
+      dirRef.current = diff >= 0 ? 1 : -1;
+      leftPct.set(next);
+      travelNormRef.current = next / 100;
+
+      const cosVal = Math.max(-1, Math.min(1, (50 - next) / 44));
+      const baseAngle = Math.acos(cosVal);
+      phaseRef.current = dirRef.current >= 0 ? baseAngle : Math.PI * 2 - baseAngle;
+      return;
+    }
+
+    // Autonomous smooth glide from S (6%) to Q (94%) and back
+    isLockedPausedRef.current = false;
+    isHoveredRef.current = false;
+    const omega = (Math.PI * 2) / 11;
+    phaseRef.current = (phaseRef.current + omega * dt) % (Math.PI * 2);
+    dirRef.current = phaseRef.current <= Math.PI ? 1 : -1;
+    const next = 50 - 44 * Math.cos(phaseRef.current);
+    leftPct.set(next);
+    travelNormRef.current = next / 100;
+  });
 
   return (
     <section
@@ -37,11 +195,6 @@ export default function HeroSection({ onExploreWork, onScrollDown }: HeroSection
         aria-hidden="true"
         className="paper-grain-fine pointer-events-none absolute inset-0 opacity-[0.14] mix-blend-overlay"
       />
-      {/* Subtle dark corner vignette preserving rich crimson print depth */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_48%,rgba(92,10,13,0.42)_100%)]"
-      />
 
       {/* Top breathing spacer balancing the fixed transparent navbar */}
       <div className="h-16 shrink-0" aria-hidden="true" />
@@ -49,12 +202,12 @@ export default function HeroSection({ onExploreWork, onScrollDown }: HeroSection
       {/* Centerpiece Editorial Composition */}
       <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center px-3 sm:px-6 md:px-10">
         <div className="relative flex w-full max-w-[1440px] flex-col items-center justify-center">
-          {/* Script accent positioned cleanly above the 3D cube apex */}
+          {/* Script accent positioned cleanly above the 3D character */}
           <motion.p
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-20 mb-12 sm:mb-16 md:mb-20 lg:mb-[5.25rem] text-center text-[#F6F2EB] select-none"
+            className="pointer-events-none relative z-30 mb-24 sm:mb-24 md:mb-28 lg:mb-40 text-center text-[#F6F2EB] select-none"
             style={{
               fontFamily: 'var(--font-script)',
               fontSize: 'clamp(2.35rem, 4.6vw, 4.4rem)',
@@ -66,13 +219,28 @@ export default function HeroSection({ onExploreWork, onScrollDown }: HeroSection
             Crafted by
           </motion.p>
 
-          {/* Headline + overlapping centered 3D glassmorphic cube */}
-          <div className="relative flex w-full items-center justify-center py-3 sm:py-5 md:py-6">
+          {/* Inline-flex wrapper spans exact width of SAMRA RAZZAQ from S to Q */}
+          <div
+            ref={trackRef}
+            onPointerEnter={(e) => {
+              isTrackHoveredRef.current = true;
+              updateTrackPointer(e);
+            }}
+            onPointerMove={(e) => {
+              isTrackHoveredRef.current = true;
+              updateTrackPointer(e);
+            }}
+            onPointerLeave={() => {
+              isTrackHoveredRef.current = false;
+              isDirectCharHoveredRef.current = false;
+            }}
+            className="relative inline-flex items-center justify-center py-3 sm:py-5 md:py-6"
+          >
             <motion.h1
               initial={{ opacity: 0, scale: 0.985 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.65, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full text-center uppercase text-[#F6F2EB] select-none whitespace-nowrap"
+              className="pointer-events-none relative z-20 text-center uppercase text-[#F6F2EB] select-none whitespace-nowrap drop-shadow-[0_10px_28px_rgba(32,4,6,0.45)]"
               style={{
                 fontFamily: 'var(--font-editorial)',
                 fontSize: 'clamp(3.05rem, 13.8vw, 13.5rem)',
@@ -84,65 +252,49 @@ export default function HeroSection({ onExploreWork, onScrollDown }: HeroSection
               SAMRA RAZZAQ
             </motion.h1>
 
-            {/* Centered 3D Glassmorphic Nested Wireframe Cube overlapping SAMRA RAZZAQ */}
+            {/* Animated 3D Character Model gliding from S to Q, pausing on hover & falling on click */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.88 }}
+              initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.8, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-              className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 aspect-square"
+              className="pointer-events-none absolute top-1/2 z-10 -translate-x-1/2 -translate-y-[58%] aspect-square"
               style={{
-                width: 'clamp(178px, 31vw, 470px)',
-                height: 'clamp(178px, 31vw, 470px)',
+                left: leftStyle,
+                width: 'clamp(240px, 38vw, 540px)',
+                height: 'clamp(240px, 38vw, 540px)',
               }}
             >
-              <HeroGlassCube />
+              <motion.div
+                onClick={handleCharacterClick}
+                onPointerEnter={() => {
+                  isDirectCharHoveredRef.current = true;
+                }}
+                onPointerLeave={() => {
+                  isDirectCharHoveredRef.current = false;
+                }}
+                style={{ y: fallY }}
+                className="pointer-events-auto cursor-pointer h-full w-full"
+              >
+                <HeroGlassCube
+                  travelNormRef={travelNormRef}
+                  isHoveredRef={isHoveredRef}
+                  fallRef={fallRef}
+                />
+              </motion.div>
             </motion.div>
           </div>
         </div>
       </div>
 
-      {/* Minimal B2B Framing Footer inside the Cover Page */}
+      {/* Minimal Cover Page Footer */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
         className="relative z-20 w-full px-6 pb-6 pt-4 sm:px-8 md:px-12 md:pb-8"
       >
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center gap-3 md:grid md:grid-cols-3 md:items-end">
-          {/* Bottom-left location & remote availability */}
-          <p
-            className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#F6F2EB]/88 md:justify-self-start md:text-[11px] whitespace-nowrap"
-            style={{ fontFamily: 'var(--font-inter)' }}
-          >
-            <span>LAHORE, PAKISTAN</span>
-            <span className="mx-1.5 opacity-60">•</span>
-            <span>REMOTE B2B</span>
-          </p>
-
-          {/* Bottom-center minimalist scroll indicator */}
-          <button
-            type="button"
-            onClick={handleScrollDown}
-            aria-label="Scroll down to explore disciplines"
-            className="group order-last inline-flex flex-col items-center gap-1 text-[#F6F2EB]/80 transition-colors hover:text-[#F6F2EB] md:order-none md:justify-self-center cursor-pointer"
-          >
-            <span className="block h-5 w-px bg-[#F6F2EB]/55 transition-all duration-200 group-hover:h-6 group-hover:bg-[#F6F2EB]" />
-            <ChevronDown className="animate-scroll-cue h-4 w-4 stroke-[1.6]" />
-          </button>
-
-          {/* Bottom-right capability line */}
-          <p
-            className="text-center text-[10px] font-medium uppercase tracking-[0.18em] text-[#F6F2EB]/88 md:justify-self-end md:text-right md:text-[11px] md:whitespace-nowrap"
-            style={{ fontFamily: 'var(--font-inter)' }}
-          >
-            <span className="whitespace-nowrap">FULL-STACK</span>
-            <span className="mx-1.5 opacity-60">•</span>
-            <span className="whitespace-nowrap">APPS</span>
-            <span className="mx-1.5 opacity-60">•</span>
-            <span className="whitespace-nowrap">E-COMMERCE</span>
-            <span className="mx-1.5 opacity-60">•</span>
-            <span className="whitespace-nowrap">B2B SALES</span>
-          </p>
+        <div className="mx-auto flex w-full max-w-[1440px] items-end justify-start">
+         
         </div>
       </motion.div>
     </section>

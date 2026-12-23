@@ -1,3 +1,10 @@
+import caseWedrinkImg from '../assets/images/case_wedrink_portal_1797933915601.jpg';
+import caseRutbaImg from '../assets/images/case_rutba_fashion_1797933915878.jpg';
+import casePakwayImg from '../assets/images/case_pakway_logistics_1797933916218.jpg';
+import caseMuhasbaImg from '../assets/images/case_muhasba_b2b_1797933915568.jpg';
+import caseBananawearImg from '../assets/images/case_bananawear_streetwear_1797933915765.jpg';
+import caseMusicoImg from '../assets/images/case_musico_desktop_1797933916420.jpg';
+
 export type ServiceOption =
   | 'Full-Stack Development'
   | 'App Development'
@@ -172,8 +179,10 @@ export const CASE_STUDIES: CaseStudy[] = [
     categoryLabel: 'Full-Stack B2B System',
     year: '2025',
     role: 'Full-Stack Engineering & UX',
-    image: '/src/assets/images/case_wedrink_portal_1797933915601.jpg',
+    image: caseWedrinkImg,
     imageAlt: 'Dark studio aluminum laptop showing the WeDrink B2B franchise ordering analytics portal',
+    liveUrl: 'https://wedrink.vercel.app/',
+    liveLabel: 'Visit wedrink.vercel.app',
     summary:
       'Custom React and Vite ordering portal built to centralize supply requests, branch oversight, and fulfillment workflows across franchise locations.',
     challenge:
@@ -190,54 +199,58 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
   {
     id: 'rutba',
-    index: '02',
-    title: 'Rutba',
-    subtitle: 'Luxury Pakistani fashion storefront & admin dashboard',
+    index: '06',
+    title: 'Rutba Storefront',
+    subtitle: 'Rutba Storefront — Pakistani Luxury Fashion Digital Boutique.',
     category: 'ecommerce',
-    categoryLabel: 'Luxury E-Commerce',
-    year: '2025',
-    role: 'E-Commerce Architecture & Admin Build',
-    image: '/src/assets/images/case_rutba_fashion_1797933915878.jpg',
-    imageAlt: 'Draped obsidian silk and embroidered ivory organza representing the Rutba luxury couture storefront',
-    liveUrl: 'https://rutbabyrutaba.com',
+    categoryLabel: 'E-COMMERCE',
+    year: '2026',
+    role: 'UI/UX Design, Full-Stack E-Commerce Development & Deployment',
+    image: '/assets/aistudio/image_c0c12589.png',
+    imageAlt:
+      'Rutba Storefront luxury Pakistani fashion digital boutique hero displaying embroidered collections and Ready to Wear / Unstitched navigation',
+    liveUrl: 'https://www.rutbabyrutaba.com/',
     liveLabel: 'Visit rutbabyrutaba.com',
     summary:
-      'Editorial luxury fashion e-commerce platform backed by a bespoke catalog and pricing administration dashboard built for rapid seasonal merchandising.',
+      'A luxury Pakistani fashion e-commerce storefront (rutbabyrutaba.com) built to showcase editorial collections, refined product storytelling, and seamless online shopping—paired with a dedicated admin dashboard for effortless catalog and pricing management.',
     challenge:
-      'Luxury couture collections require refined visual merchandising while giving internal teams fast control over SKU pricing, size variants, and seasonal stock updates without developer bottlenecks.',
+      'Luxury couture collections require refined editorial presentation while giving internal teams fast control over SKU pricing, multi-currency storefront updates, and seasonal stock drops without developer bottlenecks.',
     solution:
-      'Engineered an elevated storefront at rutbabyrutaba.com paired with a custom admin dashboard enabling real-time catalog edits, structured pricing management, and frictionless customer checkout.',
+      'Engineered an elevated storefront at rutbabyrutaba.com paired with a custom Admin Catalog & Pricing Management Dashboard enabling real-time product updates, inventory control, and streamlined multi-currency checkout.',
     outcomes: [
-      'Self-serve catalog and pricing control for internal merchandising',
-      'High-contrast editorial shopping experience optimized for mobile buyers',
-      'Streamlined variant browsing built to support high-ticket apparel orders',
+      'High-end editorial storefront layout designed for luxury apparel presentation and smooth browsing.',
+      'Custom Admin Catalog & Pricing Management Dashboard for quick product updates, inventory control, and pricing changes.',
+      'Deployed live at rutbabyrutaba.com with responsive, fast-loading pages across desktop and mobile.',
+      'End-to-end architecture covering both customer-facing boutique experience and backend management workflows.',
     ],
-    stack: ['E-Commerce', 'Admin Dashboard', 'Catalog & Pricing CMS', 'Responsive UX'],
+    stack: ['Full-Stack E-Commerce', 'Admin Catalog CMS', 'Multi-Currency UX', 'Luxury Storefront'],
     serviceValue: 'Shopify & E-Commerce',
   },
   {
     id: 'pakway',
     index: '03',
     title: 'PakWay',
-    subtitle: 'Cross-border escrow sourcing & personal shopping platform',
+    subtitle: 'PakWay — Shop Anything From Pakistan. Delivered Worldwide.',
     category: 'fullstack',
-    categoryLabel: 'Marketplace & Escrow',
+    categoryLabel: 'E-COMMERCE & B2B',
     year: '2025',
-    role: 'Product Architecture & Full-Stack Build',
-    image: '/src/assets/images/case_pakway_logistics_1797933916218.jpg',
-    imageAlt: 'Architectural obsidian map with emerald global route lines and luxury matte black parcel box for PakWay',
+    role: 'Product Design, Full-Stack Development & Platform Architecture',
+    image: '/assets/aistudio/image_8871ce59.png',
+    imageAlt:
+      'PakWay cross-border personal shopping hero screen showing Shop Anything From Pakistan. Delivered Worldwide.',
     summary:
-      'Trust-centered cross-border platform connecting overseas buyers in five major markets with verified local sourcing riders across Pakistan.',
+      'An escrow-based cross-border personal shopping and sourcing web platform connecting international buyers (UK, USA, Canada, UAE, Australia) with verified local riders in Lahore to source authentic outfits, custom tailoring, and regional crafts.',
     challenge:
-      'International diaspora buyers ordering locally in Pakistan lacked reliable verification, transparent pricing, and payment protection during fulfillment.',
+      'International diaspora buyers ordering locally in Pakistan lacked reliable price verification, live quality inspection, and payment protection during cross-border fulfillment.',
     solution:
-      'Architected an escrow-backed sourcing flow connecting shoppers across the UK, USA, Canada, UAE, and Australia with vetted local riders—incorporating proof milestones before fund release.',
+      'Architected a dual-sided escrow concierge platform pairing global buyer requests with verified Lahore riders across historic bazaars, protected by Bank Escrow Protection and dispatched via NexGen Worldwide Logistic Services.',
     outcomes: [
-      'Designed cross-border fulfillment across UK, USA, Canada, UAE & Australia',
-      'Built escrow trust mechanics reducing friction for first-time international buyers',
-      'Structured clear rider verification and order-status handoffs',
+      'Dual-sided onboarding flow: "Post a Sourcing Request" for global buyers and "Join as Lahore Rider" for local shoppers.',
+      'Hyper-local bazaar coverage across Lahore (Liberty Market, Anarkali, Gulberg III, Azam Cloth, Akbari Mandi).',
+      'Bank Escrow Protection workflow to keep international transactions secure before dispatch.',
+      'Worldwide shipping integration via NexGen Worldwide Logistic Services.',
     ],
-    stack: ['Full-Stack Web', 'Escrow Workflow', 'Multi-Market UX', 'Verification Systems'],
+    stack: ['Full-Stack Web', 'Bank Escrow Protection', 'NexGen Logistics', 'Lahore Rider Network'],
     serviceValue: 'Full-Stack Development',
   },
   {
@@ -249,7 +262,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     categoryLabel: 'B2B Sales Operations',
     year: '2024',
     role: 'Sales Operations & GTM Execution',
-    image: '/src/assets/images/case_muhasba_b2b_1797933915568.jpg',
+    image: caseMuhasbaImg,
     imageAlt: 'Minimalist smoked oak boardroom table displaying a tablet with dark emerald revenue pipeline charts',
     summary:
       'Commercial go-to-market execution, outbound pipeline discipline, team target setting, and real-world market validation driving B2B software adoption.',
@@ -267,50 +280,58 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
   {
     id: 'bananawear',
-    index: '05',
+    index: '04',
     title: 'Bananawear',
-    subtitle: 'Independent streetwear e-commerce brand',
+    subtitle: 'Bananawear — Independent Streetwear & Graphic Tees.',
     category: 'ecommerce',
-    categoryLabel: 'D2C Brand & Storefront',
-    year: '2024',
-    role: 'End-to-End Founder & Commerce Build',
-    image: '/src/assets/images/case_bananawear_streetwear_1797933915765.jpg',
-    imageAlt: 'Minimalist charcoal oversized hoodie and tailored black cargo trousers on steel racks for Bananawear',
+    categoryLabel: 'E-COMMERCE',
+    year: '2026',
+    role: 'Brand Founder, UI/UX Design & Full-Stack E-Commerce Development',
+    image: '/assets/aistudio/image_982703ee.png',
+    imageAlt:
+      'Bananawear Summer Drop 26 streetwear e-commerce storefront hero with graphic typography and banana emblem',
+    liveUrl: 'https://bananawear.vercel.app/',
+    liveLabel: 'Visit bananawear.vercel.app',
     summary:
-      'End-to-end creation and scaling of an independent streetwear apparel brand—uniting product positioning, storefront UX, and conversion operations.',
+      'An independent streetwear and graphic T-shirt brand and direct-to-consumer e-commerce storefront designed for clean product discovery, bold oversized apparel presentation, and fast checkout.',
     challenge:
-      'Standing out in a crowded independent apparel market meant executing cohesive visual identity, fast mobile shopping, and lean inventory cycles from day one.',
+      'Standing out in an independent apparel market required combining distinctive brand identity, distraction-free graphic tee presentation, and fast Vercel storefront performance.',
     solution:
-      'Built the brand and storefront end-to-end, structuring product drops, crisp lookbook presentation, mobile-optimized checkout, and customer retention touchpoints.',
+      'Designed and built the complete Bananawear brand and D2C storefront—featuring minimalist editorial product grids, sharp oversized silhouette focus, and smooth checkout deployed on Vercel.',
     outcomes: [
-      'Full-cycle ownership from visual positioning through order fulfillment',
-      'Fast, minimalist storefront engineered around mobile impulse discovery',
-      'Applied direct commercial testing across pricing and drop presentation',
+      'Minimalist, editorial product grid showcasing graphic tees and oversized streetwear essentials.',
+      'Clean product detail views built to keep focus on apparel graphics and silhouettes.',
+      'Deployed on Vercel for fast load times and reliable storefront performance.',
+      'End-to-end brand and digital storefront operation.',
     ],
-    stack: ['Shopify & E-Commerce', 'Brand Systems', 'Conversion Design', 'Merchandising'],
+    stack: ['Next.js / React', 'Vercel Deployment', 'D2C Storefront', 'Streetwear Brand'],
     serviceValue: 'Shopify & E-Commerce',
   },
   {
     id: 'musico',
-    index: '06',
-    title: 'Musico Desktop Apps',
-    subtitle: 'Published Windows software on the Microsoft Store',
+    index: '05',
+    title: '13 Studio',
+    subtitle: '13 Studio — Streamlined Digital Audio Workstation for Windows.',
     category: 'sales-desktop',
-    categoryLabel: 'Desktop Product Shipping',
-    year: '2024',
-    role: 'Desktop Product Engineering & Release',
-    image: '/src/assets/images/case_musico_desktop_1797933916420.jpg',
-    imageAlt: 'Ultrawide black monitor showing emerald audio waveform ribbons alongside studio knobs and a vintage cinema lens',
+    categoryLabel: 'DESKTOP APPS',
+    year: '2026',
+    role: 'Product Design, Desktop App Development & Microsoft Store Publishing',
+    image: '/assets/aistudio/image_df89ce46.png',
+    imageAlt:
+      '13 Studio Digital Audio Workstation multi-track arrangement view showing Audio and MIDI tracks, waveforms, loop region, and track inspector',
+    liveUrl: 'https://apps.microsoft.com/detail/9P64TBXB8HG8?hl=en-us&gl=US&ocid=pdpshare',
+    liveLabel: 'View on Microsoft Store',
     summary:
-      'Published native Windows applications—13 Studio (DAW) and RetroFilm—proving disciplined end-to-end shipping from architecture to store compliance.',
+      'A minimalist, streamlined Digital Audio Workstation (DAW) built for Windows and published on the Microsoft Store under Musico. Designed to give musicians and creators a fast, clutter-free workspace for recording, arranging, and producing audio without the steep learning curve of bloated studio software.',
     challenge:
-      'Shipping creative desktop software to public app marketplaces demands responsive local performance, intuitive studio UX, and strict store certification standards.',
+      'Traditional desktop DAWs overwhelm musicians with steep learning curves and cluttered interfaces, while public app store distribution demands responsive low-latency performance and strict certification standards.',
     solution:
-      'Built, packaged, and released two distinct creative Windows tools under the Musico banner: 13 Studio for digital audio workflows and RetroFilm for analog-inspired visual editing.',
+      'Designed, built, and published 13 Studio under Musico on the Microsoft Store—uniting Arrangement, Mixer Console, Piano Roll, and Routing Bus workflows inside a lightweight Crystal Red workspace.',
     outcomes: [
-      'Published 13 Studio DAW and RetroFilm live on the Microsoft Store',
-      'Demonstrated complete software lifecycle: build, QA, packaging & release',
-      'Balanced technical media performance with approachable desktop interfaces',
+      'Clean, focused multi-track production interface built for quick ideation and audio arrangement.',
+      'Published live on the Microsoft Store under the Musico brand.',
+      'Designed for lightweight desktop performance and distraction-free creative workflows.',
+      "Built alongside Musico's companion creative desktop suite (including RetroFilm).",
     ],
     stack: ['Windows Desktop', 'Microsoft Store', '13 Studio DAW', 'RetroFilm'],
     serviceValue: 'Software Development',

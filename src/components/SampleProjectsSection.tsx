@@ -2,6 +2,11 @@ import { useRef, useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence, useScroll, useTransform, type PanInfo } from 'framer-motion';
 import { ArrowDown, ArrowRight, ArrowLeft, Image as ImageIcon } from 'lucide-react';
 import { CASE_STUDIES, type CaseStudy } from '../data/portfolioData';
+import caseWedrinkImg from '../assets/images/case_wedrink_portal_1797933915601.jpg';
+import casePakwayImg from '../assets/images/case_pakway_logistics_1797933916218.jpg';
+import caseBananawearImg from '../assets/images/case_bananawear_streetwear_1797933915765.jpg';
+import caseMusicoImg from '../assets/images/case_musico_desktop_1797933916420.jpg';
+import caseRutbaImg from '../assets/images/case_rutba_fashion_1797933915878.jpg';
 
 interface SampleProjectsSectionProps {
   onNavigateToCaseStudies: () => void;
@@ -16,8 +21,8 @@ const GALLERY_ITEMS = [
     title: 'WeDrink B2B Portal',
     subtitle: 'Franchise Order & Supply Management System',
     category: 'B2B',
-    image: '/assets/aistudio/image_ddeba6d7.png',
-    fallbackImage: '/src/assets/images/case_wedrink_portal_1797933915601.jpg',
+    image: '/assets/aistudio/image_e259a651.png',
+    fallbackImage: caseWedrinkImg,
   },
   {
     id: 'maomi',
@@ -25,17 +30,18 @@ const GALLERY_ITEMS = [
     title: 'Maomi Chinese',
     subtitle: 'Gamified Mandarin Language Learning App',
     category: 'EDTECH',
-    image: '/assets/aistudio/image_e259a651.png',
-    fallbackImage: '/assets/aistudio/image_02384e2e.png',
+    image: '/assets/aistudio/image_ddeba6d7.png',
+    fallbackImage: '/assets/aistudio/image_7c5a7b93.png',
   },
   {
     id: 'pakway',
     badge: '03',
     title: 'PakWay',
-    subtitle: 'Cross-Border E-Commerce & Shipping Platform',
-    category: 'E-COMMERCE',
-    image: '/src/assets/images/case_pakway_logistics_1797933916218.jpg',
-    fallbackImage: '/assets/aistudio/image_1db7763a.png',
+    subtitle: 'Cross-Border Personal Shopping & Escrow Sourcing Platform',
+    category: 'E-COMMERCE · B2B',
+    categories: ['E-COMMERCE', 'B2B'] as string[],
+    image: '/assets/aistudio/image_8871ce59.png',
+    fallbackImage: casePakwayImg,
   },
   {
     id: 'bananawear',
@@ -43,7 +49,8 @@ const GALLERY_ITEMS = [
     title: 'Bananawear',
     subtitle: 'Minimalist Streetwear Fashion E-Commerce',
     category: 'E-COMMERCE',
-    image: '/src/assets/images/case_bananawear_streetwear_1797933915765.jpg',
+    image: '/assets/aistudio/image_982703ee.png',
+    fallbackImage: caseBananawearImg,
   },
   {
     id: 'musico',
@@ -51,7 +58,8 @@ const GALLERY_ITEMS = [
     title: '13 Studio',
     subtitle: 'Streamlined DAW & Audio Production Software',
     category: 'DESKTOP APPS',
-    image: '/src/assets/images/case_musico_desktop_1797933916420.jpg',
+    image: '/assets/aistudio/image_df89ce46.png',
+    fallbackImage: caseMusicoImg,
   },
   {
     id: 'rutba',
@@ -59,7 +67,17 @@ const GALLERY_ITEMS = [
     title: 'Rutba Storefront',
     subtitle: 'Luxury Fashion E-Commerce & Digital Boutique',
     category: 'E-COMMERCE',
-    image: '/src/assets/images/case_rutba_fashion_1797933915878.jpg',
+    image: '/assets/aistudio/image_c0c12589.png',
+    fallbackImage: caseRutbaImg,
+  },
+  {
+    id: 'retrofilm',
+    badge: '07',
+    title: 'RetroFilm',
+    subtitle: 'Creative Visual Film & Retro Styling Desktop App',
+    category: 'DESKTOP APPS',
+    image: '/assets/aistudio/image_0aa23e74.png',
+    fallbackImage: '/assets/aistudio/image_fe3df3c5.png',
   },
 ];
 
@@ -72,7 +90,7 @@ const MAOMI_FULL_STUDY: CaseStudy = {
   categoryLabel: 'EdTech & Gamified Learning',
   year: '2025',
   role: 'Product Concept, Frontend Engineering & Deployment',
-  image: '/assets/aistudio/image_e259a651.png',
+  image: '/assets/aistudio/image_ddeba6d7.png',
   imageAlt: 'Maomi Chinese gamified Mandarin learning interface showing HSK character progression',
   liveUrl: 'https://maomi-chinese.vercel.app',
   liveLabel: 'Visit maomi-chinese.vercel.app',
@@ -89,6 +107,35 @@ const MAOMI_FULL_STUDY: CaseStudy = {
   ],
   stack: ['React', 'Vite', 'Tailwind CSS', 'Gamified UX', 'Vercel Deployment'],
   serviceValue: 'Full-Stack Development',
+};
+
+const RETROFILM_FULL_STUDY: CaseStudy = {
+  id: 'retrofilm',
+  index: '07',
+  title: 'RetroFilm',
+  subtitle: 'RetroFilm — Creative Visual Film Application for Windows.',
+  category: 'sales-desktop',
+  categoryLabel: 'DESKTOP APPS',
+  year: '2026',
+  role: 'Product Design, Desktop App Development & Microsoft Store Publishing',
+  image: '/assets/aistudio/image_0aa23e74.png',
+  imageAlt:
+    'RetroFilm creative visual film Windows desktop interface displaying a pastel pink vintage CRT television inside a warm wood-paneled room with floating Show Controls toggle',
+  liveUrl: 'https://apps.microsoft.com/detail/9PC3SH16PVZ1?hl=en-us&gl=US&ocid=pdpshare',
+  liveLabel: 'View on Microsoft Store',
+  summary:
+    'A creative visual film application built for Windows and published on the Microsoft Store under Musico. Designed to help creators craft vintage, film-inspired visuals with an intuitive, distraction-free desktop interface.',
+  challenge:
+    'Creators looking for nostalgic film presentation often face bloated editing suites or harsh UI chrome that distracts from mood, framing, and vintage styling.',
+  solution:
+    'Designed and shipped RetroFilm for Windows under the Musico brand—pairing switchable vintage CRT television environments, nostalgic warmth, and collapsible controls inside a lightweight desktop package.',
+  outcomes: [
+    'Clean, creator-focused desktop interface tailored for retro film aesthetics and visual styling.',
+    'Published live on the Microsoft Store under the Musico brand alongside 13 Studio.',
+    'Built for lightweight Windows performance and quick creative workflows.',
+  ],
+  stack: ['Windows Desktop', 'Microsoft Store', 'RetroFilm', 'Musico Suite'],
+  serviceValue: 'Software Development',
 };
 
 const FILTER_PILLS = ['ALL', 'B2B', 'EDTECH', 'E-COMMERCE', 'DESKTOP APPS'] as const;
@@ -131,6 +178,7 @@ export default function SampleProjectsSection({
   onOpenStudy,
 }: SampleProjectsSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
+  const lastWheelAtRef = useRef<number>(0);
   const [currentSlide, setCurrentSlide] = useState<0 | 1>(0);
   const [activeFilter, setActiveFilter] = useState<string>('ALL');
 
@@ -167,6 +215,29 @@ export default function SampleProjectsSection({
     [currentSlide],
   );
 
+  // Handle horizontal scroll wheel / trackpad swipe left-right (without hijacking vertical page scroll)
+  const handleHorizontalWheel = useCallback(
+    (e: React.WheelEvent<HTMLElement>) => {
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+      const isShiftScroll = e.shiftKey && absY > 14;
+      const horizontalDelta = absX >= absY && absX > 14 ? e.deltaX : isShiftScroll ? e.deltaY : 0;
+
+      if (Math.abs(horizontalDelta) < 14) return;
+
+      const now = Date.now();
+      if (now - lastWheelAtRef.current < 520) return;
+      lastWheelAtRef.current = now;
+
+      if (horizontalDelta > 0 && currentSlide === 0) {
+        setCurrentSlide(1);
+      } else if (horizontalDelta < 0 && currentSlide === 1) {
+        setCurrentSlide(0);
+      }
+    },
+    [currentSlide],
+  );
+
   // Keyboard navigation between slides
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -186,6 +257,10 @@ export default function SampleProjectsSection({
       onOpenStudy?.(MAOMI_FULL_STUDY);
       return;
     }
+    if (item.id === 'retrofilm') {
+      onOpenStudy?.(RETROFILM_FULL_STUDY);
+      return;
+    }
     const found = CASE_STUDIES.find((c) => c.id === item.id);
     if (found) {
       onOpenStudy?.(found);
@@ -194,10 +269,13 @@ export default function SampleProjectsSection({
 
   const filteredItems = GALLERY_ITEMS.filter((item) => {
     if (activeFilter === 'ALL') return true;
-    if (activeFilter === 'B2B') return item.category === 'B2B' || item.id === 'wedrink' || item.id === 'pakway';
-    if (activeFilter === 'EDTECH') return item.category === 'EDTECH';
-    if (activeFilter === 'E-COMMERCE') return item.category === 'E-COMMERCE';
-    if (activeFilter === 'DESKTOP APPS') return item.category === 'DESKTOP APPS';
+    const itemCategories = 'categories' in item && Array.isArray(item.categories)
+      ? item.categories
+      : [item.category];
+    if (activeFilter === 'B2B') return itemCategories.includes('B2B') || item.id === 'wedrink';
+    if (activeFilter === 'EDTECH') return itemCategories.includes('EDTECH');
+    if (activeFilter === 'E-COMMERCE') return itemCategories.includes('E-COMMERCE');
+    if (activeFilter === 'DESKTOP APPS') return itemCategories.includes('DESKTOP APPS');
     return true;
   });
 
@@ -206,6 +284,7 @@ export default function SampleProjectsSection({
       ref={sectionRef}
       id="sample-projects"
       aria-labelledby="sample-projects-heading"
+      onWheel={handleHorizontalWheel}
       className="bg-crimson-editorial relative z-20 min-h-[100svh] w-full scroll-mt-16 overflow-x-hidden text-[#F6F2EB]"
     >
       {/* Subtle organic crimson paper mottle & fine editorial grain overlays */}
@@ -217,64 +296,6 @@ export default function SampleProjectsSection({
         aria-hidden="true"
         className="paper-grain-fine pointer-events-none absolute inset-0 opacity-[0.14] mix-blend-overlay"
       />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_48%,rgba(92,10,13,0.42)_100%)]"
-      />
-
-      {/* Top Floating Slide Switcher & Drag Navigation Cue */}
-      <div className="relative z-30 mx-auto flex w-full max-w-[1440px] items-center justify-between px-6 pt-6 md:px-12 md:pt-8">
-        <div className="flex items-center gap-2 rounded-full border border-white/20 bg-black/25 px-3 py-1.5 backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => setCurrentSlide(0)}
-            className={`rounded-full px-3 py-1 text-[11px] font-bold tracking-wide transition-all duration-200 cursor-pointer ${
-              currentSlide === 0
-                ? 'bg-[#F6F2EB] text-[#8B1518] shadow-sm'
-                : 'text-[#F6F2EB]/80 hover:text-white'
-            }`}
-            style={{ fontFamily: 'var(--font-inter)' }}
-          >
-            01 Cover
-          </button>
-          <button
-            type="button"
-            onClick={() => setCurrentSlide(1)}
-            className={`flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold tracking-wide transition-all duration-200 cursor-pointer ${
-              currentSlide === 1
-                ? 'bg-[#F6F2EB] text-[#8B1518] shadow-sm'
-                : 'text-[#F6F2EB]/80 hover:text-white'
-            }`}
-            style={{ fontFamily: 'var(--font-inter)' }}
-          >
-            <span>02 Project Gallery</span>
-            <span className="rounded-full bg-white/20 px-1.5 py-0.2 text-[9px]">6</span>
-          </button>
-        </div>
-
-        {/* Drag Hint Tooltip */}
-        <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-[#F6F2EB]/75">
-          {currentSlide === 0 ? (
-            <button
-              type="button"
-              onClick={() => setCurrentSlide(1)}
-              className="group inline-flex items-center gap-1.5 hover:text-white cursor-pointer"
-            >
-              <span>← Drag left for Project Gallery</span>
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setCurrentSlide(0)}
-              className="group inline-flex items-center gap-1.5 hover:text-white cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
-              <span>Drag right for Cover →</span>
-            </button>
-          )}
-        </div>
-      </div>
 
       {/* Main Drag-Enabled Horizontal Slider Stage */}
       <motion.div
@@ -293,7 +314,7 @@ export default function SampleProjectsSection({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -100 }}
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="relative mx-auto flex min-h-[calc(100svh-6rem)] w-full max-w-[1440px] flex-col justify-between px-5 py-6 sm:px-8 sm:py-8 md:px-12 md:py-8"
+              className="relative mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-[1440px] flex-col justify-between px-5 py-8 sm:px-8 sm:py-10 md:px-12 md:py-12"
             >
               {/* Top Row: Top-right clockwise-tilted Polaroid with scroll parallax */}
               <div className="flex w-full justify-end pr-1 md:pr-10 lg:pr-16">
@@ -465,9 +486,9 @@ export default function SampleProjectsSection({
                     <motion.div
                       key={item.id}
                       layout
-                      initial={{ opacity: 0, y: 16 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.96 }}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
                       transition={{ duration: 0.35, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
                       onClick={() => handleCardClick(item)}
                       className="group relative flex flex-col justify-between rounded-2xl border border-white/20 bg-white/[0.08] p-5 shadow-[0_18px_44px_rgba(25,3,5,0.45)] backdrop-blur-md transition-all duration-300 hover:border-white/40 hover:bg-white/[0.13] hover:shadow-[0_24px_56px_rgba(25,3,5,0.6)] cursor-pointer"

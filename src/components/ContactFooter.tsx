@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowUpRight,
   Check,
@@ -68,6 +69,7 @@ export default function ContactFooter({
   const [copiedBrief, setCopiedBrief] = useState(false);
   const [consultOpen, setConsultOpen] = useState(false);
 
+  const prefersReducedMotion = useReducedMotion();
   const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -154,30 +156,71 @@ export default function ContactFooter({
   return (
     <footer
       id="contact"
-      className="relative z-10 bg-[#0A0A0C]/72 px-6 pt-24 pb-12 md:px-10 md:pt-32"
+      aria-labelledby="contact-heading"
+      className="relative z-10 w-full bg-[#F7F2EB] px-6 pt-24 pb-12 text-[#1A1412] sm:px-8 md:px-12 md:pt-28 lg:pt-32"
     >
-      <div className="mx-auto max-w-6xl">
-        <div className="grid gap-14 lg:grid-cols-12">
+      {/* Subtle ivory paper grain overlays */}
+      <div
+        aria-hidden="true"
+        className="paper-grain-mottle pointer-events-none absolute inset-0 opacity-[0.045] mix-blend-multiply"
+      />
+      <div
+        aria-hidden="true"
+        className="paper-grain-fine pointer-events-none absolute inset-0 opacity-[0.045] mix-blend-multiply"
+      />
+
+      <div className="relative z-10 mx-auto max-w-[1440px]">
+        <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Left Conversion Pitch & Direct Links */}
-          <div className="lg:col-span-5">
-            <p className="text-xs font-medium text-[#10B981]">
+          <motion.div
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-5"
+          >
+            <p
+              className="italic text-[#A31B24] select-none"
+              style={{
+                fontFamily: 'var(--font-script)',
+                fontSize: 'clamp(1.85rem, 2.8vw, 2.45rem)',
+                fontWeight: 600,
+                lineHeight: 1.05,
+              }}
+            >
               Start a Conversation
             </p>
+
             <h2
-              className="mt-3 font-display font-semibold tracking-tight text-[#F5F5F7]"
-              style={{ fontSize: 'clamp(1.9rem, 3.3vw, 2.85rem)', lineHeight: 1.1 }}
+              id="contact-heading"
+              className="mt-2 uppercase text-[#6E0F14]"
+              style={{
+                fontFamily: 'var(--font-barlow-condensed)',
+                fontSize: 'clamp(2.55rem, 4.7vw, 4.1rem)',
+                fontWeight: 800,
+                lineHeight: 0.94,
+                letterSpacing: '-0.015em',
+                textWrap: 'balance',
+              }}
             >
               Ready to build a system that actually converts?
             </h2>
-            <p className="mt-5 text-sm leading-relaxed text-[#A1A1AA] md:text-base">
+
+            <p
+              className="mt-4 max-w-md text-[15px] leading-relaxed text-[#3A3330] md:text-base"
+              style={{ fontFamily: 'var(--font-jakarta)' }}
+            >
               Pick a meeting time for a discovery call or message directly on WhatsApp for a fast response on scope, timeline, and pricing.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div
+              className="mt-8 flex flex-wrap items-center gap-3"
+              style={{ fontFamily: 'var(--font-jakarta)' }}
+            >
               <button
                 type="button"
                 onClick={() => setConsultOpen(true)}
-                className="inline-flex min-h-[46px] items-center gap-2.5 rounded-md bg-[#10B981] px-5 py-3 text-sm font-semibold text-[#041A12] transition-colors hover:bg-[#34D399] whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex min-h-[46px] items-center gap-2.5 rounded-xl bg-[#8B1518] px-5 py-3 text-sm font-semibold text-[#F7F2EB] shadow-[0_12px_26px_-10px_rgba(110,15,20,0.55)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#6E0F14] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Calendar className="h-4 w-4" />
                 Schedule a Consultation
@@ -187,32 +230,35 @@ export default function ContactFooter({
                 href={directWhatsAppUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-md border border-white/15 bg-[#16161C]/90 px-5 py-3 text-sm font-medium text-[#F5F5F7] transition-colors hover:border-[#10B981]/60 hover:text-[#34D399] whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-[#8B1518]/25 bg-white/85 px-5 py-3 text-sm font-semibold text-[#6E0F14] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#8B1518] hover:bg-white whitespace-nowrap shrink-0"
               >
-                <MessageCircle className="h-4 w-4 text-[#10B981]" />
+                <MessageCircle className="h-4 w-4 text-[#A31B24]" />
                 WhatsApp Direct
               </a>
             </div>
 
             {/* Direct links ledger */}
-            <div className="mt-10 divide-y divide-white/[0.08] border-y border-white/[0.08] text-sm">
+            <div
+              className="mt-10 divide-y divide-[#8B1518]/15 border-y border-[#8B1518]/15 text-sm"
+              style={{ fontFamily: 'var(--font-jakarta)' }}
+            >
               <div className="flex items-center justify-between gap-4 py-4">
                 <a
                   href={`mailto:${CONTACT_INFO.email}`}
-                  className="inline-flex min-w-0 items-center gap-2.5 text-[#F5F5F7] transition-colors hover:text-[#34D399]"
+                  className="inline-flex min-w-0 items-center gap-2.5 font-medium text-[#1A1412] transition-colors hover:text-[#8B1518]"
                 >
-                  <Mail className="h-4 w-4 shrink-0 text-[#10B981]" />
+                  <Mail className="h-4 w-4 shrink-0 text-[#A31B24]" />
                   <span className="truncate">{CONTACT_INFO.email}</span>
                 </a>
                 <button
                   type="button"
                   onClick={() => copyText(CONTACT_INFO.email, setCopiedEmail)}
                   aria-label="Copy email address"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#F5F5F7] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6E0F14]/75 transition-colors hover:text-[#6E0F14] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {copiedEmail ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[#10B981]" />
+                      <Check className="h-3.5 w-3.5 text-[#8B1518]" />
                       Copied
                     </>
                   ) : (
@@ -229,21 +275,21 @@ export default function ContactFooter({
                   href={directWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-w-0 items-center gap-2.5 text-[#F5F5F7] transition-colors hover:text-[#34D399]"
+                  className="inline-flex min-w-0 items-center gap-2.5 font-medium text-[#1A1412] transition-colors hover:text-[#8B1518]"
                 >
-                  <MessageCircle className="h-4 w-4 shrink-0 text-[#10B981]" />
-                  <span className="font-mono tabular-nums">{CONTACT_INFO.whatsappDisplay}</span>
-                  <span className="text-xs text-[#8E8E98]">WhatsApp</span>
+                  <MessageCircle className="h-4 w-4 shrink-0 text-[#A31B24]" />
+                  <span className="font-mono font-semibold tabular-nums">{CONTACT_INFO.whatsappDisplay}</span>
+                  <span className="text-xs font-medium text-[#5A514C]">WhatsApp</span>
                 </a>
                 <button
                   type="button"
                   onClick={() => copyText(CONTACT_INFO.whatsappDisplay.replace(/-/g, ''), setCopiedPhone)}
                   aria-label="Copy WhatsApp number"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#F5F5F7] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6E0F14]/75 transition-colors hover:text-[#6E0F14] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {copiedPhone ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[#10B981]" />
+                      <Check className="h-3.5 w-3.5 text-[#8B1518]" />
                       Copied
                     </>
                   ) : (
@@ -259,78 +305,90 @@ export default function ContactFooter({
                 href={CONTACT_INFO.linkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between py-4 text-[#D4D4D8] transition-colors hover:text-[#F5F5F7]"
+                className="group flex items-center justify-between py-4 font-medium text-[#1A1412] transition-colors hover:text-[#8B1518]"
               >
                 <span>LinkedIn</span>
-                <ArrowUpRight className="h-4 w-4 text-[#8E8E98]" />
+                <ArrowUpRight className="h-4 w-4 text-[#A31B24] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
 
               <a
                 href={CONTACT_INFO.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between py-4 text-[#D4D4D8] transition-colors hover:text-[#F5F5F7]"
+                className="group flex items-center justify-between py-4 font-medium text-[#1A1412] transition-colors hover:text-[#8B1518]"
               >
                 <span>GitHub</span>
-                <ArrowUpRight className="h-4 w-4 text-[#8E8E98]" />
+                <ArrowUpRight className="h-4 w-4 text-[#A31B24] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </a>
             </div>
 
-            <p className="mt-6 text-xs text-[#8E8E98]">
+            <p
+              className="mt-6 text-xs font-medium text-[#5A514C]"
+              style={{ fontFamily: 'var(--font-jakarta)' }}
+            >
               {CONTACT_INFO.location} · {CONTACT_INFO.availability}
             </p>
-          </div>
+          </motion.div>
 
-          {/* Right B2B Inquiry Form */}
-          <div className="lg:col-span-7">
-            <div className="glass-panel rounded-xl p-6 md:p-8">
+          {/* Right B2B Inquiry Card */}
+          <motion.div
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.52, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-7"
+          >
+            <div
+              className="rounded-[24px] border border-[#8B1518]/15 bg-white p-6 shadow-[0_24px_60px_-20px_rgba(110,15,20,0.18)] md:p-9"
+              style={{ fontFamily: 'var(--font-jakarta)' }}
+            >
               {submitted ? (
                 <div data-testid="inquiry-confirmation" className="space-y-6">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#10B981]/15 text-[#10B981]">
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#8B1518] text-[#F7F2EB]">
                       <Check className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-display text-xl font-semibold text-[#F5F5F7]">
+                      <h3 className="text-xl font-bold tracking-tight text-[#6E0F14]">
                         Inquiry brief prepared
                       </h3>
-                      <p className="text-xs text-[#A1A1AA]">
-                        Saved locally for {submitted.company} · Send via email to finalize directly.
+                      <p className="text-xs font-medium text-[#5A514C]">
+                        Saved locally for {submitted.company} · Send via email or WhatsApp to finalize directly.
                       </p>
                     </div>
                   </div>
 
-                  <dl className="divide-y divide-white/[0.08] border-y border-white/[0.08] text-sm">
+                  <dl className="divide-y divide-[#8B1518]/12 border-y border-[#8B1518]/12 text-sm">
                     <div className="grid grid-cols-3 gap-3 py-3">
-                      <dt className="text-[#8E8E98]">Name</dt>
-                      <dd className="col-span-2 text-[#F5F5F7]">{submitted.name}</dd>
+                      <dt className="font-medium text-[#5A514C]">Name</dt>
+                      <dd className="col-span-2 font-semibold text-[#1A1412]">{submitted.name}</dd>
                     </div>
                     <div className="grid grid-cols-3 gap-3 py-3">
-                      <dt className="text-[#8E8E98]">Email</dt>
-                      <dd className="col-span-2 break-all text-[#F5F5F7]">{submitted.email}</dd>
+                      <dt className="font-medium text-[#5A514C]">Email</dt>
+                      <dd className="col-span-2 break-all font-medium text-[#1A1412]">{submitted.email}</dd>
                     </div>
                     <div className="grid grid-cols-3 gap-3 py-3">
-                      <dt className="text-[#8E8E98]">Company</dt>
-                      <dd className="col-span-2 text-[#F5F5F7]">{submitted.company}</dd>
+                      <dt className="font-medium text-[#5A514C]">Company</dt>
+                      <dd className="col-span-2 font-semibold text-[#1A1412]">{submitted.company}</dd>
                     </div>
                     <div className="grid grid-cols-3 gap-3 py-3">
-                      <dt className="text-[#8E8E98]">Service</dt>
-                      <dd className="col-span-2 text-[#34D399]">{submitted.service}</dd>
+                      <dt className="font-medium text-[#5A514C]">Service</dt>
+                      <dd className="col-span-2 font-bold text-[#8B1518]">{submitted.service}</dd>
                     </div>
                     <div className="grid grid-cols-3 gap-3 py-3">
-                      <dt className="text-[#8E8E98]">Budget</dt>
-                      <dd className="col-span-2 text-[#F5F5F7]">{submitted.budget}</dd>
+                      <dt className="font-medium text-[#5A514C]">Budget</dt>
+                      <dd className="col-span-2 font-medium text-[#1A1412]">{submitted.budget}</dd>
                     </div>
                     <div className="grid grid-cols-3 gap-3 py-3">
-                      <dt className="text-[#8E8E98]">Goal</dt>
-                      <dd className="col-span-2 leading-relaxed text-[#D4D4D8]">{submitted.goal}</dd>
+                      <dt className="font-medium text-[#5A514C]">Goal</dt>
+                      <dd className="col-span-2 leading-relaxed text-[#3A3330]">{submitted.goal}</dd>
                     </div>
                   </dl>
 
                   <div className="flex flex-wrap items-center gap-3">
                     <a
                       href={buildInquiryMailto(submitted)}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#10B981] px-5 py-2.5 text-sm font-semibold text-[#041A12] transition-colors hover:bg-[#34D399]"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#8B1518] px-5 py-2.5 text-sm font-semibold text-[#F7F2EB] transition-colors hover:bg-[#6E0F14]"
                     >
                       <Send className="h-4 w-4" />
                       Send via Email
@@ -340,7 +398,7 @@ export default function ContactFooter({
                       href={buildInquiryWhatsAppUrl(submitted, CONTACT_INFO.whatsappNumber)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-[#10B981]/40 bg-[#10B981]/10 px-4 py-2.5 text-sm font-medium text-[#34D399] transition-colors hover:bg-[#10B981]/20"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#8B1518]/25 bg-[#F7F2EB] px-4 py-2.5 text-sm font-semibold text-[#6E0F14] transition-colors hover:border-[#8B1518]"
                     >
                       <MessageCircle className="h-4 w-4" />
                       Send via WhatsApp
@@ -349,16 +407,16 @@ export default function ContactFooter({
                     <button
                       type="button"
                       onClick={() => copyText(buildInquiryBriefText(submitted), setCopiedBrief)}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-white/15 px-4 py-2.5 text-sm font-medium text-[#F5F5F7] transition-colors hover:border-white/30 cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#8B1518]/18 px-4 py-2.5 text-sm font-medium text-[#3A3330] transition-colors hover:border-[#8B1518] hover:text-[#6E0F14] cursor-pointer"
                     >
-                      {copiedBrief ? <Check className="h-4 w-4 text-[#10B981]" /> : <Copy className="h-4 w-4" />}
+                      {copiedBrief ? <Check className="h-4 w-4 text-[#8B1518]" /> : <Copy className="h-4 w-4" />}
                       {copiedBrief ? 'Brief Copied' : 'Copy Brief'}
                     </button>
 
                     <button
                       type="button"
                       onClick={handleResetInquiry}
-                      className="ml-auto text-sm font-medium text-[#A1A1AA] transition-colors hover:text-[#F5F5F7] cursor-pointer"
+                      className="ml-auto text-sm font-semibold text-[#6E0F14]/80 transition-colors hover:text-[#6E0F14] cursor-pointer"
                     >
                       Submit Another Inquiry
                     </button>
@@ -366,10 +424,19 @@ export default function ContactFooter({
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate className="space-y-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#8B1518]/12 pb-4">
+                    <h3 className="text-lg font-bold tracking-tight text-[#6E0F14]">
+                      Project Scope Brief
+                    </h3>
+                    <span className="text-xs font-semibold text-[#A31B24]">
+                      Direct response within 1 business day
+                    </span>
+                  </div>
+
                   <div className="grid gap-5 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="inquiry-name" className="block text-xs font-medium text-[#D4D4D8]">
-                        Full Name <span className="text-[#10B981]">*</span>
+                      <label htmlFor="inquiry-name" className="block text-xs font-bold text-[#6E0F14]">
+                        Full Name <span className="text-[#A31B24]">*</span>
                       </label>
                       <input
                         ref={nameInputRef}
@@ -381,18 +448,18 @@ export default function ContactFooter({
                         aria-invalid={Boolean(errors.name)}
                         aria-describedby={errors.name ? 'error-name' : undefined}
                         placeholder="Ayesha Malik"
-                        className="mt-2 w-full rounded-md border border-white/12 bg-[#0A0A0C] px-3.5 py-2.5 text-sm text-[#F5F5F7] placeholder:text-[#6B6B75] transition-colors focus:border-[#10B981]"
+                        className="mt-2 w-full rounded-xl border border-[#8B1518]/18 bg-[#F7F2EB]/65 px-3.5 py-2.5 text-sm text-[#1A1412] placeholder:text-[#8E847E] transition-colors focus:border-[#8B1518] focus:bg-white focus:outline-none"
                       />
                       {errors.name && (
-                        <p id="error-name" role="alert" className="mt-1.5 text-xs text-rose-400">
+                        <p id="error-name" role="alert" className="mt-1.5 text-xs font-medium text-[#B91C1C]">
                           {errors.name}
                         </p>
                       )}
                     </div>
 
                     <div>
-                      <label htmlFor="inquiry-email" className="block text-xs font-medium text-[#D4D4D8]">
-                        Work Email <span className="text-[#10B981]">*</span>
+                      <label htmlFor="inquiry-email" className="block text-xs font-bold text-[#6E0F14]">
+                        Work Email <span className="text-[#A31B24]">*</span>
                       </label>
                       <input
                         id="inquiry-email"
@@ -403,10 +470,10 @@ export default function ContactFooter({
                         aria-invalid={Boolean(errors.email)}
                         aria-describedby={errors.email ? 'error-email' : undefined}
                         placeholder="you@company.com"
-                        className="mt-2 w-full rounded-md border border-white/12 bg-[#0A0A0C] px-3.5 py-2.5 text-sm text-[#F5F5F7] placeholder:text-[#6B6B75] transition-colors focus:border-[#10B981]"
+                        className="mt-2 w-full rounded-xl border border-[#8B1518]/18 bg-[#F7F2EB]/65 px-3.5 py-2.5 text-sm text-[#1A1412] placeholder:text-[#8E847E] transition-colors focus:border-[#8B1518] focus:bg-white focus:outline-none"
                       />
                       {errors.email && (
-                        <p id="error-email" role="alert" className="mt-1.5 text-xs text-rose-400">
+                        <p id="error-email" role="alert" className="mt-1.5 text-xs font-medium text-[#B91C1C]">
                           {errors.email}
                         </p>
                       )}
@@ -414,8 +481,8 @@ export default function ContactFooter({
                   </div>
 
                   <div>
-                    <label htmlFor="inquiry-company" className="block text-xs font-medium text-[#D4D4D8]">
-                      Company / Brand <span className="text-[#10B981]">*</span>
+                    <label htmlFor="inquiry-company" className="block text-xs font-bold text-[#6E0F14]">
+                      Company / Brand <span className="text-[#A31B24]">*</span>
                     </label>
                     <input
                       id="inquiry-company"
@@ -426,10 +493,10 @@ export default function ContactFooter({
                       aria-invalid={Boolean(errors.company)}
                       aria-describedby={errors.company ? 'error-company' : undefined}
                       placeholder="Your company or brand name"
-                      className="mt-2 w-full rounded-md border border-white/12 bg-[#0A0A0C] px-3.5 py-2.5 text-sm text-[#F5F5F7] placeholder:text-[#6B6B75] transition-colors focus:border-[#10B981]"
+                      className="mt-2 w-full rounded-xl border border-[#8B1518]/18 bg-[#F7F2EB]/65 px-3.5 py-2.5 text-sm text-[#1A1412] placeholder:text-[#8E847E] transition-colors focus:border-[#8B1518] focus:bg-white focus:outline-none"
                     />
                     {errors.company && (
-                      <p id="error-company" role="alert" className="mt-1.5 text-xs text-rose-400">
+                      <p id="error-company" role="alert" className="mt-1.5 text-xs font-medium text-[#B91C1C]">
                         {errors.company}
                       </p>
                     )}
@@ -437,17 +504,17 @@ export default function ContactFooter({
 
                   <div className="grid gap-5 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="inquiry-service" className="block text-xs font-medium text-[#D4D4D8]">
+                      <label htmlFor="inquiry-service" className="block text-xs font-bold text-[#6E0F14]">
                         Service Needed
                       </label>
                       <select
                         id="inquiry-service"
                         value={values.service}
                         onChange={(e) => handleFieldChange('service', e.target.value)}
-                        className="mt-2 w-full rounded-md border border-white/12 bg-[#0A0A0C] px-3.5 py-2.5 text-sm text-[#F5F5F7] transition-colors focus:border-[#10B981]"
+                        className="mt-2 w-full rounded-xl border border-[#8B1518]/18 bg-[#F7F2EB]/65 px-3.5 py-2.5 text-sm text-[#1A1412] transition-colors focus:border-[#8B1518] focus:bg-white focus:outline-none"
                       >
                         {SERVICE_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt} className="bg-[#111115] text-[#F5F5F7]">
+                          <option key={opt} value={opt} className="bg-white text-[#1A1412]">
                             {opt}
                           </option>
                         ))}
@@ -455,17 +522,17 @@ export default function ContactFooter({
                     </div>
 
                     <div>
-                      <label htmlFor="inquiry-budget" className="block text-xs font-medium text-[#D4D4D8]">
+                      <label htmlFor="inquiry-budget" className="block text-xs font-bold text-[#6E0F14]">
                         Budget Range
                       </label>
                       <select
                         id="inquiry-budget"
                         value={values.budget}
                         onChange={(e) => handleFieldChange('budget', e.target.value)}
-                        className="mt-2 w-full rounded-md border border-white/12 bg-[#0A0A0C] px-3.5 py-2.5 text-sm text-[#F5F5F7] transition-colors focus:border-[#10B981]"
+                        className="mt-2 w-full rounded-xl border border-[#8B1518]/18 bg-[#F7F2EB]/65 px-3.5 py-2.5 text-sm text-[#1A1412] transition-colors focus:border-[#8B1518] focus:bg-white focus:outline-none"
                       >
                         {BUDGET_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt} className="bg-[#111115] text-[#F5F5F7]">
+                          <option key={opt} value={opt} className="bg-white text-[#1A1412]">
                             {opt}
                           </option>
                         ))}
@@ -474,8 +541,8 @@ export default function ContactFooter({
                   </div>
 
                   <div>
-                    <label htmlFor="inquiry-goal" className="block text-xs font-medium text-[#D4D4D8]">
-                      Project Goal <span className="text-[#10B981]">*</span>
+                    <label htmlFor="inquiry-goal" className="block text-xs font-bold text-[#6E0F14]">
+                      Project Goal <span className="text-[#A31B24]">*</span>
                     </label>
                     <textarea
                       id="inquiry-goal"
@@ -485,22 +552,22 @@ export default function ContactFooter({
                       aria-invalid={Boolean(errors.goal)}
                       aria-describedby={errors.goal ? 'error-goal' : undefined}
                       placeholder="Briefly describe what you are building, current bottlenecks, and target timeline."
-                      className="mt-2 w-full resize-none rounded-md border border-white/12 bg-[#0A0A0C] px-3.5 py-2.5 text-sm text-[#F5F5F7] placeholder:text-[#6B6B75] transition-colors focus:border-[#10B981]"
+                      className="mt-2 w-full resize-none rounded-xl border border-[#8B1518]/18 bg-[#F7F2EB]/65 px-3.5 py-2.5 text-sm text-[#1A1412] placeholder:text-[#8E847E] transition-colors focus:border-[#8B1518] focus:bg-white focus:outline-none"
                     />
                     {errors.goal && (
-                      <p id="error-goal" role="alert" className="mt-1.5 text-xs text-rose-400">
+                      <p id="error-goal" role="alert" className="mt-1.5 text-xs font-medium text-[#B91C1C]">
                         {errors.goal}
                       </p>
                     )}
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-                    <p className="text-xs text-[#8E8E98]">
-                      Direct response within 1 business day.
+                    <p className="text-xs font-medium text-[#5A514C]">
+                      No spam — direct founder-to-founder reply.
                     </p>
                     <button
                       type="submit"
-                      className="inline-flex min-h-[46px] items-center gap-2 rounded-md bg-[#F5F5F7] px-6 py-2.5 text-sm font-semibold text-[#0A0A0C] transition-colors hover:bg-[#10B981] hover:text-[#041A12] whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#8B1518] px-6 py-2.5 text-sm font-semibold text-[#F7F2EB] shadow-[0_12px_26px_-10px_rgba(110,15,20,0.55)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#6E0F14] whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Send Project Brief
                       <Send className="h-4 w-4" />
@@ -509,11 +576,14 @@ export default function ContactFooter({
                 </form>
               )}
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        {/* Quiet bottom footer bar */}
-        <div className="mt-20 flex flex-col gap-4 border-t border-white/[0.08] pt-8 text-xs text-[#8E8E98] sm:flex-row sm:items-center sm:justify-between">
+        {/* Quiet editorial bottom footer bar */}
+        <div
+          className="mt-20 flex flex-col gap-4 border-t border-[#8B1518]/18 pt-8 text-xs font-medium text-[#5A514C] sm:flex-row sm:items-center sm:justify-between"
+          style={{ fontFamily: 'var(--font-jakarta)' }}
+        >
           <p>© {new Date().getFullYear()} Samra Razzaq. All rights reserved.</p>
 
           <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-6">
@@ -523,7 +593,7 @@ export default function ContactFooter({
                 e.preventDefault();
                 onNavigate('disciplines');
               }}
-              className="transition-colors hover:text-[#F5F5F7]"
+              className="transition-colors hover:text-[#8B1518]"
             >
               Disciplines
             </a>
@@ -533,7 +603,7 @@ export default function ContactFooter({
                 e.preventDefault();
                 onNavigate('case-studies');
               }}
-              className="transition-colors hover:text-[#F5F5F7]"
+              className="transition-colors hover:text-[#8B1518]"
             >
               Case Studies
             </a>
@@ -543,7 +613,7 @@ export default function ContactFooter({
                 e.preventDefault();
                 onNavigate('process');
               }}
-              className="transition-colors hover:text-[#F5F5F7]"
+              className="transition-colors hover:text-[#8B1518]"
             >
               Process
             </a>
@@ -553,7 +623,7 @@ export default function ContactFooter({
                 e.preventDefault();
                 onNavigate('about');
               }}
-              className="transition-colors hover:text-[#F5F5F7]"
+              className="transition-colors hover:text-[#8B1518]"
             >
               About
             </a>

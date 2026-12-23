@@ -51,14 +51,35 @@ export default function Navbar({ onNavigate }: NavbarProps) {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-8 px-6 md:px-12">
-        {/* Zone 1: Single text element wordmark */}
+        {/* Zone 1: Netflix-style curved-arch wordmark */}
         <a
           href="#top"
           onClick={(e) => handleLinkClick(e, 'top')}
-          className="text-sm font-semibold uppercase tracking-[0.14em] text-[#F6F2EB] hover:text-[#F6F2EB]/75 transition-colors whitespace-nowrap shrink-0"
-          style={{ fontFamily: 'var(--font-inter)' }}
+          aria-label="Portfolio"
+          className="group inline-flex items-start py-1 whitespace-nowrap shrink-0 select-none transition-transform duration-200 hover:scale-[1.03]"
+          style={{
+            fontFamily: '"Bebas Neue", "Anton", "Oswald", sans-serif',
+          }}
         >
-          Portfolio
+          <span className="inline-flex items-start tracking-[0.045em] text-[24px] sm:text-[28px] leading-none font-normal text-[#FFFFFF] drop-shadow-[0_2.5px_0_rgba(32,4,6,0.72)]">
+            {'PORTFOLIO'.split('').map((char, idx, arr) => {
+              const mid = (arr.length - 1) / 2;
+              const d = (idx - mid) / mid;
+              const scaleY = 1 + 0.19 * d * d;
+              return (
+                <span
+                  key={`${char}-${idx}`}
+                  aria-hidden="true"
+                  className="inline-block origin-top transition-colors duration-200 group-hover:text-[#F6F2EB]"
+                  style={{
+                    transform: `scaleY(${scaleY.toFixed(3)})`,
+                  }}
+                >
+                  {char}
+                </span>
+              );
+            })}
+          </span>
         </a>
 
         {/* Zone 2: 4 concise single-line nav links */}

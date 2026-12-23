@@ -20,18 +20,59 @@ export default function App() {
   const scrollProgressRef = useRef<number>(0);
   const lenisRef = useRef<Lenis | null>(null);
   const deckRef = useRef<HTMLDivElement | null>(null);
+  const crimsonBackdropRef = useRef<HTMLDivElement | null>(null);
 
   const [activeStudy, setActiveStudy] = useState<CaseStudy | null>(null);
   const [selectedService, setSelectedService] = useState<ServiceOption>('Full-Stack Development');
   const [projectRefNote, setProjectRefNote] = useState('');
   const [focusContactCount, setFocusContactCount] = useState(0);
 
-  // Sync normalized scroll progress (0..1) via Lenis + native scroll fallback
+  // Sync normalized scroll progress (0..1) and smooth full-screen background cross-dissolve
   useEffect(() => {
+    const updateScrollBackdrop = () => {
+      const backdropEl = crimsonBackdropRef.current;
+      const deckEl = deckRef.current;
+      if (!backdropEl || !deckEl) return;
+
+      const sheets = Array.from(
+        deckEl.querySelectorAll<HTMLElement>('[data-deck-sheet]'),
+      );
+      if (sheets.length === 0) return;
+
+      const vh = Math.max(1, window.innerHeight);
+      const probeY = window.scrollY + vh * 0.5;
+      const halfTransition = vh * 0.44;
+
+      // Find the active theme and blend smoothly across section boundaries
+      let crimsonAmount = sheets[0].dataset.sheetTheme === 'crimson' ? 1 : 0;
+
+      for (let i = 0; i < sheets.length - 1; i++) {
+        const currentTheme = sheets[i].dataset.sheetTheme === 'crimson' ? 1 : 0;
+        const nextTheme = sheets[i + 1].dataset.sheetTheme === 'crimson' ? 1 : 0;
+        const boundaryY = sheets[i + 1].offsetTop;
+
+        if (probeY >= boundaryY + halfTransition) {
+          crimsonAmount = nextTheme;
+        } else if (probeY > boundaryY - halfTransition) {
+          const raw = (probeY - (boundaryY - halfTransition)) / (halfTransition * 2);
+          const t = Math.max(0, Math.min(1, raw));
+          const smooth = t * t * (3 - 2 * t);
+          crimsonAmount = currentTheme + (nextTheme - currentTheme) * smooth;
+          break;
+        } else {
+          crimsonAmount = currentTheme;
+          break;
+        }
+      }
+
+      backdropEl.style.opacity = crimsonAmount.toFixed(4);
+    };
+
     const updateScrollProgress = () => {
       const doc = document.documentElement;
       const scrollable = Math.max(1, doc.scrollHeight - window.innerHeight);
       scrollProgressRef.current = Math.min(1, Math.max(0, window.scrollY / scrollable));
+      updateScrollBackdrop();
     };
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,10 +82,11 @@ export default function App() {
 
     if (!prefersReducedMotion) {
       lenis = new Lenis({
-        duration: 1.05,
+        duration: 1.25,
         easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
-        touchMultiplier: 1.2,
+        wheelMultiplier: 0.95,
+        touchMultiplier: 1.15,
       });
       lenisRef.current = lenis;
       lenis.on('scroll', updateScrollProgress);
@@ -157,12 +199,30 @@ export default function App() {
         {/* Fixed studio-lit 3D scroll-animated centerpiece */}
         <Scene3D scrollProgressRef={scrollProgressRef} />
 
+        {/* Unified seamless full-viewport editorial backdrop (cross-dissolves crimson & cream with zero hard seams) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[1] bg-[#F6F2EB]"
+        >
+          <div className="paper-grain-mottle absolute inset-0 opacity-[0.05] mix-blend-multiply" />
+          <div className="paper-grain-fine absolute inset-0 opacity-[0.05] mix-blend-multiply" />
+          <div
+            ref={crimsonBackdropRef}
+            className="bg-crimson-editorial absolute inset-0"
+            style={{ opacity: 1 }}
+          >
+            <div className="paper-grain-mottle absolute inset-0 opacity-[0.22] mix-blend-multiply" />
+            <div className="paper-grain-fine absolute inset-0 opacity-[0.14] mix-blend-overlay" />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_48%,rgba(92,10,13,0.42)_100%)]" />
+          </div>
+        </div>
+
         {/* Sticky 3-zone minimalist glassmorphic header */}
         <Navbar onNavigate={navigateToSection} />
 
         <div ref={deckRef} className="relative z-10">
           <main id="main-content" className="contents">
-            <EditorialDeckSheet sheetId="top" index={0} seamTone="none">
+            <EditorialDeckSheet sheetId="top" index={0} theme="crimson">
               <HeroSection
                 onBookCall={handleBookCall}
                 onExploreWork={() => navigateToSection('sample-projects')}
@@ -170,30 +230,15 @@ export default function App() {
               />
             </EditorialDeckSheet>
 
-            <EditorialDeckSheet
-              sheetId="about"
-              index={1}
-              seamTone="crimson-on-cream"
-              surfaceBgClass="bg-[#F6F2EB]"
-            >
+            <EditorialDeckSheet sheetId="about" index={1} theme="cream">
               <AboutSection />
             </EditorialDeckSheet>
 
-            <EditorialDeckSheet
-              sheetId="experiences"
-              index={2}
-              seamTone="crimson-on-cream"
-              surfaceBgClass="bg-[#F6F2EB]"
-            >
+            <EditorialDeckSheet sheetId="experiences" index={2} theme="cream">
               <ExperiencesSection />
             </EditorialDeckSheet>
 
-            <EditorialDeckSheet
-              sheetId="education"
-              index={3}
-              seamTone="crimson-on-cream"
-              surfaceBgClass="bg-[#F6F2EB]"
-            >
+            <EditorialDeckSheet sheetId="education" index={3} theme="cream">
               <EducationSection />
             </EditorialDeckSheet>
 
@@ -201,8 +246,7 @@ export default function App() {
               sheetId="sample-projects"
               index={4}
               headerOffset={64}
-              seamTone="cream-on-crimson"
-              surfaceBgClass="bg-[#9A1B1E]"
+              theme="crimson"
             >
               <SampleProjectsSection
                 onNavigateToCaseStudies={() => navigateToSection('disciplines')}
@@ -215,8 +259,7 @@ export default function App() {
               sheetId="disciplines"
               index={5}
               headerOffset={64}
-              seamTone="dark-editorial"
-              surfaceBgClass="bg-[#140506]"
+              theme="cream"
             >
               <DisciplinesSection onSelectService={handleSelectService} />
             </EditorialDeckSheet>
@@ -225,8 +268,7 @@ export default function App() {
               sheetId="process"
               index={6}
               headerOffset={64}
-              seamTone="dark-editorial"
-              surfaceBgClass="bg-[#0A0A0C]"
+              theme="crimson"
             >
               <ProcessSection />
             </EditorialDeckSheet>
@@ -236,8 +278,7 @@ export default function App() {
             sheetId="contact"
             index={7}
             headerOffset={64}
-            seamTone="dark-editorial"
-            surfaceBgClass="bg-[#0A0A0C]"
+            theme="cream"
             isLast
           >
             <ContactFooter

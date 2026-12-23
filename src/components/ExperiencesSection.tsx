@@ -5,9 +5,6 @@ interface ExperienceItem {
   id: string;
   role: string;
   description: string;
-  linkText?: string;
-  linkHref?: string;
-  afterLink?: string;
 }
 
 const EXPERIENCES: ExperienceItem[] = [
@@ -20,10 +17,8 @@ const EXPERIENCES: ExperienceItem[] = [
   {
     id: 'rutba',
     role: 'Rutba & Bananawear (E-Commerce):',
-    description: 'Engineered luxury storefronts—including Rutba (',
-    linkText: 'rutbabyrutaba.com',
-    linkHref: 'https://rutbabyrutaba.com',
-    afterLink: ') with custom admin catalog CMS.',
+    description:
+      'Engineered custom luxury storefronts with an integrated admin catalog CMS.',
   },
   {
     id: 'pakway',
@@ -113,9 +108,9 @@ export default function ExperiencesSection() {
         </motion.div>
 
         {/* Split Layout: Left Professional Experience Copy + Right Portrait Cutout */}
-        <div className="relative mt-6 grid grid-cols-1 items-end gap-8 md:mt-6 lg:mt-4 lg:flex-1 lg:grid-cols-12 lg:gap-6">
+        <div className="relative mt-5 grid grid-cols-1 items-end gap-8 md:mt-5 lg:mt-4 lg:flex-1 lg:grid-cols-12 lg:gap-6">
           {/* Left Column: Lead Summary + Staggered Bulleted Experience Lines styled exactly like reference image */}
-          <div className="relative z-20 pb-6 lg:col-span-7 lg:self-start lg:pt-2 lg:pb-10 lg:pr-4">
+          <div className="relative z-20 pb-6 lg:col-span-7 lg:self-start lg:pt-1 lg:pb-10 lg:pr-4">
             {/* Top Paragraph in dark charcoal (#1F1F1F), bold, crisp leading */}
             <motion.p
               initial={{ opacity: 0, y: 16 }}
@@ -129,7 +124,7 @@ export default function ExperiencesSection() {
             </motion.p>
 
             {/* Bulleted Experience Items in all-crimson (#8B1518) font format */}
-            <ul className="mt-5 max-w-[680px] space-y-3 md:mt-6 md:space-y-3.5">
+            <ul className="mt-8 max-w-[680px] space-y-4 md:mt-10 md:space-y-4.5 lg:mt-12">
               {EXPERIENCES.map((item, idx) => (
                 <motion.li
                   key={item.id}
@@ -153,19 +148,6 @@ export default function ExperiencesSection() {
                     <strong className="font-bold text-[#8B1518]">{item.role}</strong>{' '}
                     <span className="font-semibold text-[#8B1518]">
                       {item.description}
-                      {item.linkHref && item.linkText && (
-                        <>
-                          <a
-                            href={item.linkHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline decoration-[#8B1518]/50 underline-offset-2 hover:opacity-80"
-                          >
-                            {item.linkText}
-                          </a>
-                          {item.afterLink}
-                        </>
-                      )}
                     </span>
                   </span>
                 </motion.li>
@@ -177,7 +159,7 @@ export default function ExperiencesSection() {
           <div className="relative flex justify-center lg:col-span-5 lg:justify-end lg:self-end">
             <motion.div
               style={{ y: portraitY, scale: portraitScale }}
-              className="relative z-20 w-[64%] max-w-[235px] origin-bottom sm:w-[46%] sm:max-w-[250px] lg:-mt-32 lg:mr-6 lg:w-[70%] lg:max-w-[255px] xl:-mt-36 xl:mr-10 xl:max-w-[265px] will-change-transform"
+              className="relative z-20 w-[64%] max-w-[235px] origin-bottom sm:w-[46%] sm:max-w-[250px] lg:-mt-28 lg:mr-6 lg:w-[70%] lg:max-w-[255px] xl:-mt-32 xl:mr-10 xl:max-w-[265px] will-change-transform"
             >
               <img
                 src="/assets/samra_experiences_cutout.png"

@@ -100,7 +100,7 @@ export default function ConsultationModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
           onClick={onClose}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4 sm:p-6"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#1A0809]/70 backdrop-blur-xs p-4 sm:p-6"
         >
           <motion.div
             initial={{ opacity: 0, y: 18, scale: 0.98 }}
@@ -108,22 +108,21 @@ export default function ConsultationModal({
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-xl border border-white/12 bg-[#111115] shadow-2xl"
+            style={{ fontFamily: 'var(--font-jakarta)' }}
+            className="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-[24px] border border-[#8B1518]/20 bg-[#F7F2EB] text-[#1A1412] shadow-[0_32px_72px_-16px_rgba(26,8,9,0.55)]"
           >
             {/* Header */}
-            <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-white/[0.08] bg-[#111115] px-6 py-4">
-              <div className="flex items-center gap-2.5 text-sm font-medium text-[#F5F5F7]">
-                <Calendar className="h-4 w-4 text-[#10B981]" />
-                <span id="consultation-modal-title" className="font-display font-semibold">
-                  Schedule a Consultation
-                </span>
+            <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-[#8B1518]/15 bg-[#F7F2EB]/95 backdrop-blur-md px-6 py-4">
+              <div className="flex items-center gap-2.5 text-sm font-bold text-[#6E0F14]">
+                <Calendar className="h-4 w-4 text-[#A31B24]" />
+                <span id="consultation-modal-title">Schedule a Consultation</span>
               </div>
 
               <button
                 type="button"
                 aria-label="Close consultation scheduler"
                 onClick={onClose}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-white/10 text-[#D4D4D8] transition-colors hover:border-white/30 hover:text-[#F5F5F7] cursor-pointer"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#8B1518]/20 bg-white/70 text-[#6E0F14] transition-colors hover:border-[#8B1518] hover:bg-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -133,21 +132,29 @@ export default function ConsultationModal({
               {confirmed ? (
                 <div data-testid="consultation-confirmation" className="space-y-5">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#10B981]/15 text-[#10B981]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#8B1518] text-[#F7F2EB]">
                       <Check className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-display text-lg font-semibold text-[#F5F5F7]">
+                      <h3 className="text-lg font-bold text-[#6E0F14]">
                         Meeting slot selected
                       </h3>
-                      <p className="text-xs text-[#A1A1AA]">
+                      <p className="text-xs font-medium text-[#5A514C]">
                         {confirmed.dateLabel} at {confirmed.timeSlot} PKT · {confirmed.service}
                       </p>
                     </div>
                   </div>
 
-                  <p className="text-sm leading-relaxed text-[#D4D4D8]">
-                    Your consultation request is ready. Confirm directly on WhatsApp (<span className="font-mono whitespace-nowrap text-[#F5F5F7]">{CONTACT_INFO.whatsappDisplay}</span>) or email (<span className="whitespace-nowrap text-[#F5F5F7]">{CONTACT_INFO.email}</span>) using the links below.
+                  <p className="text-sm leading-relaxed text-[#3A3330]">
+                    Your consultation request is ready. Confirm directly on WhatsApp (
+                    <span className="font-mono font-semibold whitespace-nowrap text-[#6E0F14]">
+                      {CONTACT_INFO.whatsappDisplay}
+                    </span>
+                    ) or email (
+                    <span className="font-semibold whitespace-nowrap text-[#6E0F14]">
+                      {CONTACT_INFO.email}
+                    </span>
+                    ) using the links below.
                   </p>
 
                   <div className="flex flex-wrap gap-3">
@@ -158,14 +165,14 @@ export default function ConsultationModal({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#10B981] px-5 py-2.5 text-sm font-semibold text-[#041A12] transition-colors hover:bg-[#34D399]"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#8B1518] px-5 py-2.5 text-sm font-semibold text-[#F7F2EB] transition-colors hover:bg-[#6E0F14]"
                     >
                       <MessageCircle className="h-4 w-4" />
                       Open WhatsApp
                     </a>
                     <a
                       href={buildConsultationMailto(confirmed, CONTACT_INFO.email)}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-white/15 px-5 py-2.5 text-sm font-medium text-[#F5F5F7] transition-colors hover:border-white/30"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#8B1518]/25 bg-white px-5 py-2.5 text-sm font-semibold text-[#6E0F14] transition-colors hover:border-[#8B1518]"
                     >
                       <Mail className="h-4 w-4" />
                       Send Email
@@ -173,7 +180,7 @@ export default function ConsultationModal({
                     <button
                       type="button"
                       onClick={() => setConfirmed(null)}
-                      className="ml-auto text-xs font-medium text-[#A1A1AA] hover:text-[#F5F5F7] cursor-pointer"
+                      className="ml-auto text-xs font-semibold text-[#6E0F14]/80 hover:text-[#6E0F14] cursor-pointer"
                     >
                       Change time
                     </button>
@@ -181,13 +188,19 @@ export default function ConsultationModal({
                 </div>
               ) : (
                 <>
-                  <p className="text-sm leading-relaxed text-[#A1A1AA]">
-                    Pick a convenient day and time (PKT / UTC+5), then send your slot directly via WhatsApp (<span className="font-mono whitespace-nowrap text-[#D4D4D8]">{CONTACT_INFO.whatsappDisplay}</span>) or email.
+                  <p className="text-sm leading-relaxed text-[#3A3330]">
+                    Pick a convenient day and time (PKT / UTC+5), then send your slot directly via WhatsApp (
+                    <span className="font-mono font-semibold whitespace-nowrap text-[#6E0F14]">
+                      {CONTACT_INFO.whatsappDisplay}
+                    </span>
+                    ) or email.
                   </p>
 
                   {/* Day selector */}
                   <div>
-                    <p className="mb-2.5 text-xs font-medium text-[#D4D4D8]">Select Day</p>
+                    <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-[#6E0F14]">
+                      Select Day
+                    </p>
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                       {days.map((day) => {
                         const active = day.iso === selectedDayIso;
@@ -197,14 +210,14 @@ export default function ConsultationModal({
                             type="button"
                             onClick={() => setSelectedDayIso(day.iso)}
                             aria-pressed={active}
-                            className={`flex flex-col items-center rounded-md border px-2 py-2.5 text-center transition-colors cursor-pointer ${
+                            className={`flex flex-col items-center rounded-xl border px-2 py-2.5 text-center transition-all cursor-pointer ${
                               active
-                                ? 'border-[#10B981] bg-[#10B981]/15 text-[#F5F5F7]'
-                                : 'border-white/10 bg-[#0A0A0C] text-[#A1A1AA] hover:border-white/25 hover:text-[#F5F5F7]'
+                                ? 'border-[#8B1518] bg-[#8B1518] text-[#F7F2EB] shadow-sm'
+                                : 'border-[#8B1518]/18 bg-white text-[#3A3330] hover:border-[#8B1518]/50 hover:text-[#6E0F14]'
                             }`}
                           >
-                            <span className="text-[11px] font-medium">{day.weekday}</span>
-                            <span className="mt-0.5 text-xs font-semibold tabular-nums">
+                            <span className="text-[11px] font-semibold">{day.weekday}</span>
+                            <span className="mt-0.5 text-xs font-bold tabular-nums">
                               {day.dayLabel.split(' ')[1]}
                             </span>
                           </button>
@@ -216,9 +229,11 @@ export default function ConsultationModal({
                   {/* Time selector */}
                   <div>
                     <div className="mb-2.5 flex items-center justify-between text-xs">
-                      <span className="font-medium text-[#D4D4D8]">Select Time</span>
-                      <span className="inline-flex items-center gap-1 text-[#8E8E98]">
-                        <Clock className="h-3.5 w-3.5" />
+                      <span className="font-bold uppercase tracking-[0.06em] text-[#6E0F14]">
+                        Select Time
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-medium text-[#5A514C]">
+                        <Clock className="h-3.5 w-3.5 text-[#A31B24]" />
                         Pakistan Time (PKT · UTC+5)
                       </span>
                     </div>
@@ -231,10 +246,10 @@ export default function ConsultationModal({
                             type="button"
                             onClick={() => setSelectedTime(slot)}
                             aria-pressed={active}
-                            className={`rounded-md border px-3 py-2.5 text-xs font-medium tabular-nums transition-colors cursor-pointer ${
+                            className={`rounded-xl border px-3 py-2.5 text-xs font-semibold tabular-nums transition-all cursor-pointer ${
                               active
-                                ? 'border-[#10B981] bg-[#10B981] text-[#041A12] font-semibold'
-                                : 'border-white/10 bg-[#0A0A0C] text-[#D4D4D8] hover:border-white/25'
+                                ? 'border-[#8B1518] bg-[#8B1518] text-[#F7F2EB] shadow-sm'
+                                : 'border-[#8B1518]/18 bg-white text-[#3A3330] hover:border-[#8B1518]/50 hover:text-[#6E0F14]'
                             }`}
                           >
                             {slot}
@@ -247,8 +262,8 @@ export default function ConsultationModal({
                   {/* Service + Details */}
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="consult-name" className="block text-xs font-medium text-[#D4D4D8]">
-                        Your Name <span className="text-[#10B981]">*</span>
+                      <label htmlFor="consult-name" className="block text-xs font-bold text-[#6E0F14]">
+                        Your Name <span className="text-[#A31B24]">*</span>
                       </label>
                       <input
                         id="consult-name"
@@ -259,11 +274,11 @@ export default function ConsultationModal({
                           if (error) setError('');
                         }}
                         placeholder="Your full name"
-                        className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0A0A0C] px-3.5 py-2.5 text-sm text-[#F5F5F7] placeholder:text-[#6B6B75] focus:border-[#10B981]"
+                        className="mt-1.5 w-full rounded-xl border border-[#8B1518]/20 bg-white px-3.5 py-2.5 text-sm text-[#1A1412] placeholder:text-[#8E847E] focus:border-[#8B1518] focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label htmlFor="consult-company" className="block text-xs font-medium text-[#D4D4D8]">
+                      <label htmlFor="consult-company" className="block text-xs font-bold text-[#6E0F14]">
                         Company / Brand
                       </label>
                       <input
@@ -272,23 +287,23 @@ export default function ConsultationModal({
                         value={company}
                         onChange={(e) => setCompany(e.target.value)}
                         placeholder="Optional"
-                        className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0A0A0C] px-3.5 py-2.5 text-sm text-[#F5F5F7] placeholder:text-[#6B6B75] focus:border-[#10B981]"
+                        className="mt-1.5 w-full rounded-xl border border-[#8B1518]/20 bg-white px-3.5 py-2.5 text-sm text-[#1A1412] placeholder:text-[#8E847E] focus:border-[#8B1518] focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label htmlFor="consult-service" className="block text-xs font-medium text-[#D4D4D8]">
+                    <label htmlFor="consult-service" className="block text-xs font-bold text-[#6E0F14]">
                       Topic / Service
                     </label>
                     <select
                       id="consult-service"
                       value={service}
                       onChange={(e) => setService(e.target.value as ServiceOption)}
-                      className="mt-1.5 w-full rounded-md border border-white/12 bg-[#0A0A0C] px-3.5 py-2.5 text-sm text-[#F5F5F7] focus:border-[#10B981]"
+                      className="mt-1.5 w-full rounded-xl border border-[#8B1518]/20 bg-white px-3.5 py-2.5 text-sm text-[#1A1412] focus:border-[#8B1518] focus:outline-none"
                     >
                       {SERVICE_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt} className="bg-[#111115] text-[#F5F5F7]">
+                        <option key={opt} value={opt} className="bg-white text-[#1A1412]">
                           {opt}
                         </option>
                       ))}
@@ -296,17 +311,17 @@ export default function ConsultationModal({
                   </div>
 
                   {error && (
-                    <p role="alert" className="text-xs text-rose-400">
+                    <p role="alert" className="text-xs font-medium text-[#B91C1C]">
                       {error}
                     </p>
                   )}
 
                   {/* Booking action buttons */}
-                  <div className="flex flex-wrap items-center gap-3 border-t border-white/[0.08] pt-5">
+                  <div className="flex flex-wrap items-center gap-3 border-t border-[#8B1518]/15 pt-5">
                     <button
                       type="button"
                       onClick={handleConfirm}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-md bg-[#10B981] px-4 py-2.5 text-sm font-semibold text-[#041A12] transition-colors hover:bg-[#34D399] whitespace-nowrap cursor-pointer"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#8B1518] px-4 py-2.5 text-sm font-semibold text-[#F7F2EB] transition-colors hover:bg-[#6E0F14] whitespace-nowrap cursor-pointer"
                     >
                       <Calendar className="h-4 w-4" />
                       Reserve This Slot
@@ -319,7 +334,7 @@ export default function ConsultationModal({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-md border border-white/15 bg-[#16161C] px-4 py-2.5 text-sm font-medium text-[#F5F5F7] transition-colors hover:border-white/30 whitespace-nowrap"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#8B1518]/25 bg-white px-4 py-2.5 text-sm font-semibold text-[#6E0F14] transition-colors hover:border-[#8B1518] whitespace-nowrap"
                     >
                       <MessageCircle className="h-4 w-4" />
                       Direct WhatsApp

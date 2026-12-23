@@ -12,6 +12,8 @@
   /* Editorial Typography */
   --font-editorial: "Anton", "Oswald", ui-sans-serif, system-ui, sans-serif;
   --font-condensed: "Oswald", "Anton", ui-sans-serif, system-ui, sans-serif;
+  --font-barlow-condensed: "Barlow Condensed", "Oswald", ui-sans-serif, system-ui, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-script: "Dancing Script", Georgia, serif;
   --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
 

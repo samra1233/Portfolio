@@ -434,7 +434,7 @@ export default function HeroGlassCube({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height);
     renderer.setClearColor(0x000000, 0);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -469,7 +469,7 @@ export default function HeroGlassCube({
     keyLight.position.set(-3.6, 5.2, 5.8);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.mapSize.set(512, 512);
       keyLight.shadow.camera.near = 1;
       keyLight.shadow.camera.far = 20;
       keyLight.shadow.camera.left = -2.5;
@@ -494,7 +494,7 @@ export default function HeroGlassCube({
     crimsonBounce.position.set(0.4, -4.6, 3.0);
     scene.add(crimsonBounce);
 
-    if (!isSoftwareGl) {
+    if (!isSoftwareGl && window.innerWidth >= 768) {
       RectAreaLightUniformsLib.init();
       const softbox = new THREE.RectAreaLight(0xfff7ee, 1.8, 3.4, 2.4);
       softbox.position.set(-2.6, 2.6, 4.2);
@@ -1508,6 +1508,8 @@ export default function HeroGlassCube({
 
     let frameId = 0;
     let disposed = false;
+    let loopRunning = false;
+    let isContainerVisible = true;
     let lastTime = performance.now();
     const startTime = lastTime;
 
@@ -1516,8 +1518,9 @@ export default function HeroGlassCube({
       const sync = gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null;
       gl.flush();
       const poll = () => {
-        if (disposed) {
+        if (disposed || !isContainerVisible || document.hidden) {
           if (sync) gl.deleteSync(sync);
+          loopRunning = false;
           return;
         }
         const status = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
@@ -1531,23 +1534,45 @@ export default function HeroGlassCube({
       frameId = window.setTimeout(poll, 8);
     }
 
+    function canRunLoop() {
+      return (
+        !disposed &&
+        !prefersReducedMotion &&
+        isContainerVisible &&
+        !document.hidden &&
+        window.scrollY <= window.innerHeight * 1.15
+      );
+    }
+
+    function startLoopIfNeeded() {
+      if (loopRunning || !canRunLoop()) return;
+      loopRunning = true;
+      lastTime = performance.now();
+      prevWallMs = lastTime;
+      if (isSoftwareGl) {
+        afterDraw(tick);
+      } else {
+        frameId = window.requestAnimationFrame(tick);
+      }
+    }
+
     function tick() {
-      if (disposed) return;
+      if (disposed) {
+        loopRunning = false;
+        return;
+      }
+
+      if (!canRunLoop()) {
+        loopRunning = false;
+        return;
+      }
+
       const now = performance.now();
       const wallDt = Math.max(0.001, (now - prevWallMs) / 1000);
       prevWallMs = now;
       const dt = Math.min(0.08, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const elapsed = (now - startTime) / 1000;
-
-      if (window.scrollY > window.innerHeight * 1.15) {
-        if (isSoftwareGl) {
-          frameId = window.setTimeout(tick, 180);
-        } else {
-          frameId = window.requestAnimationFrame(tick);
-        }
-        return;
-      }
 
       currentPx = THREE.MathUtils.damp(currentPx, targetPx, 4.5, dt);
       currentPy = THREE.MathUtils.damp(currentPy, targetPy, 4.5, dt);
@@ -1563,6 +1588,26 @@ export default function HeroGlassCube({
       }
     }
 
+    const onVisibilityOrScroll = () => {
+      if (canRunLoop()) {
+        startLoopIfNeeded();
+      }
+    };
+
+    const visibilityObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              isContainerVisible = entries[0]?.isIntersecting ?? true;
+              if (canRunLoop()) {
+                startLoopIfNeeded();
+              }
+            },
+            { rootMargin: '120px 0px' },
+          )
+        : null;
+    visibilityObserver?.observe(container);
+
     const onReducedScroll = () => {
       if (!prefersReducedMotion || disposed) return;
       readHeroScroll();
@@ -1572,19 +1617,23 @@ export default function HeroGlassCube({
 
     if (prefersReducedMotion) {
       window.addEventListener('scroll', onReducedScroll, { passive: true });
-    } else if (isSoftwareGl) {
-      afterDraw(tick);
     } else {
-      frameId = window.requestAnimationFrame(tick);
+      window.addEventListener('scroll', onVisibilityOrScroll, { passive: true });
+      document.addEventListener('visibilitychange', onVisibilityOrScroll);
+      startLoopIfNeeded();
     }
 
     return () => {
       disposed = true;
+      loopRunning = false;
+      visibilityObserver?.disconnect();
       window.cancelAnimationFrame(frameId);
       window.clearTimeout(frameId);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('scroll', readHeroScroll);
+      window.removeEventListener('scroll', onVisibilityOrScroll);
       window.removeEventListener('scroll', onReducedScroll);
+      document.removeEventListener('visibilitychange', onVisibilityOrScroll);
       window.removeEventListener('resize', onResize);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);

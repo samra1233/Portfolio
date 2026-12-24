@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { MotionConfig } from 'framer-motion';
-import Lenis from 'lenis';
-import Scene3D from './components/Scene3D';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import DisciplinesSection from './components/DisciplinesSection';
@@ -14,112 +12,97 @@ import SampleProjectsSection from './components/SampleProjectsSection';
 import ContactFooter from './components/ContactFooter';
 import EditorialDeckSheet from './components/EditorialDeckSheet';
 import type { CaseStudy, ServiceOption } from './data/portfolioData';
-import { computeDeckTargetScrollY } from './utils/editorialDeck';
+import {
+  computeBackdropCrimsonAmount,
+  computeDeckTargetScrollY,
+  type CachedSheetBoundary,
+} from './utils/editorialDeck';
 
 export default function App() {
-  const scrollProgressRef = useRef<number>(0);
-  const lenisRef = useRef<Lenis | null>(null);
   const deckRef = useRef<HTMLDivElement | null>(null);
   const crimsonBackdropRef = useRef<HTMLDivElement | null>(null);
+  const cachedSheetsRef = useRef<CachedSheetBoundary[]>([]);
 
   const [activeStudy, setActiveStudy] = useState<CaseStudy | null>(null);
   const [selectedService, setSelectedService] = useState<ServiceOption>('Full-Stack Development');
   const [projectRefNote, setProjectRefNote] = useState('');
   const [focusContactCount, setFocusContactCount] = useState(0);
 
-  // Sync normalized scroll progress (0..1) and smooth full-screen background cross-dissolve
+  // Sync smooth full-viewport background cross-dissolve without layout thrashing
   useEffect(() => {
-    const updateScrollBackdrop = () => {
-      const backdropEl = crimsonBackdropRef.current;
-      const deckEl = deckRef.current;
-      if (!backdropEl || !deckEl) return;
-
-      const sheets = Array.from(
-        deckEl.querySelectorAll<HTMLElement>('[data-deck-sheet]'),
-      );
-      if (sheets.length === 0) return;
-
-      const vh = Math.max(1, window.innerHeight);
-      const probeY = window.scrollY + vh * 0.5;
-      const halfTransition = vh * 0.44;
-
-      // Find the active theme and blend smoothly across section boundaries
-      let crimsonAmount = sheets[0].dataset.sheetTheme === 'crimson' ? 1 : 0;
-
-      for (let i = 0; i < sheets.length - 1; i++) {
-        const currentTheme = sheets[i].dataset.sheetTheme === 'crimson' ? 1 : 0;
-        const nextTheme = sheets[i + 1].dataset.sheetTheme === 'crimson' ? 1 : 0;
-        const boundaryY = sheets[i + 1].offsetTop;
-
-        if (probeY >= boundaryY + halfTransition) {
-          crimsonAmount = nextTheme;
-        } else if (probeY > boundaryY - halfTransition) {
-          const raw = (probeY - (boundaryY - halfTransition)) / (halfTransition * 2);
-          const t = Math.max(0, Math.min(1, raw));
-          const smooth = t * t * (3 - 2 * t);
-          crimsonAmount = currentTheme + (nextTheme - currentTheme) * smooth;
-          break;
-        } else {
-          crimsonAmount = currentTheme;
-          break;
-        }
-      }
-
-      backdropEl.style.opacity = crimsonAmount.toFixed(4);
-    };
-
-    const updateScrollProgress = () => {
-      const doc = document.documentElement;
-      const scrollable = Math.max(1, doc.scrollHeight - window.innerHeight);
-      scrollProgressRef.current = Math.min(1, Math.max(0, window.scrollY / scrollable));
-      updateScrollBackdrop();
-    };
-
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
+    let rafPending = false;
     let rafId = 0;
-    let lenis: Lenis | null = null;
+    let lastOpacity = '';
 
-    if (!prefersReducedMotion) {
-      lenis = new Lenis({
-        duration: 1.25,
-        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        smoothWheel: true,
-        wheelMultiplier: 0.95,
-        touchMultiplier: 1.15,
-      });
-      lenisRef.current = lenis;
-      lenis.on('scroll', updateScrollProgress);
+    const measureSheetBoundaries = () => {
+      const deckEl = deckRef.current;
+      if (!deckEl) return;
+      cachedSheetsRef.current = Array.from(
+        deckEl.querySelectorAll<HTMLElement>('[data-deck-sheet]'),
+      ).map((el) => ({
+        theme: el.dataset.sheetTheme === 'crimson' ? 'crimson' : 'cream',
+        offsetTop: el.offsetTop,
+      }));
+    };
 
-      const raf = (time: number) => {
-        lenis?.raf(time);
-        rafId = window.requestAnimationFrame(raf);
-      };
-      rafId = window.requestAnimationFrame(raf);
+    const applyBackdrop = () => {
+      rafPending = false;
+      const backdropEl = crimsonBackdropRef.current;
+      if (!backdropEl) return;
+      const amount = computeBackdropCrimsonAmount(
+        window.scrollY,
+        window.innerHeight,
+        cachedSheetsRef.current,
+      );
+      const next = amount.toFixed(3);
+      if (next !== lastOpacity) {
+        lastOpacity = next;
+        backdropEl.style.opacity = next;
+      }
+    };
+
+    const scheduleBackdrop = () => {
+      if (rafPending) return;
+      rafPending = true;
+      rafId = window.requestAnimationFrame(applyBackdrop);
+    };
+
+    const handleResize = () => {
+      measureSheetBoundaries();
+      scheduleBackdrop();
+    };
+
+    measureSheetBoundaries();
+    applyBackdrop();
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' && deckRef.current
+        ? new ResizeObserver(() => {
+            measureSheetBoundaries();
+            scheduleBackdrop();
+          })
+        : null;
+    if (resizeObserver && deckRef.current) {
+      resizeObserver.observe(deckRef.current);
     }
 
-    window.addEventListener('scroll', updateScrollProgress, { passive: true });
-    window.addEventListener('resize', updateScrollProgress);
-    updateScrollProgress();
+    window.addEventListener('scroll', scheduleBackdrop, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', updateScrollProgress);
-      window.removeEventListener('resize', updateScrollProgress);
-      if (lenis) {
-        lenis.destroy();
-        lenisRef.current = null;
-      }
+      resizeObserver?.disconnect();
+      window.removeEventListener('scroll', scheduleBackdrop);
+      window.removeEventListener('resize', handleResize);
     };
   }, []);
 
   const navigateToSection = useCallback((sectionId: string) => {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = prefersReduced ? 'auto' : 'smooth';
+
     if (sectionId === 'top') {
-      if (lenisRef.current) {
-        lenisRef.current.scrollTo(0, { duration: 0.9 });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      window.scrollTo({ top: 0, behavior });
       return;
     }
 
@@ -140,23 +123,14 @@ export default function App() {
 
       const targetY = computeDeckTargetScrollY(sheets, targetId, deckEl.offsetTop);
       if (targetY !== null) {
-        if (lenisRef.current) {
-          lenisRef.current.scrollTo(targetY, { duration: 0.9 });
-        } else {
-          window.scrollTo({ top: targetY, behavior: 'smooth' });
-        }
+        window.scrollTo({ top: targetY, behavior });
         return;
       }
     }
 
     const el = document.getElementById(sectionId);
     if (!el) return;
-
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(el, { offset: -64, duration: 0.9 });
-    } else {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    el.scrollIntoView({ behavior, block: 'start' });
   }, []);
 
   const handleBookCall = useCallback(() => {
@@ -196,28 +170,24 @@ export default function App() {
           Skip to main content
         </a>
 
-        {/* Fixed studio-lit 3D scroll-animated centerpiece */}
-        <Scene3D scrollProgressRef={scrollProgressRef} />
-
-        {/* Unified seamless full-viewport editorial backdrop (cross-dissolves crimson & cream with zero hard seams) */}
+        {/* Unified seamless full-viewport editorial backdrop (GPU-composited crimson & cream cross-dissolve) */}
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-[1] bg-[#F6F2EB]"
         >
-          <div className="paper-grain-mottle absolute inset-0 opacity-[0.05] mix-blend-multiply" />
-          <div className="paper-grain-fine absolute inset-0 opacity-[0.05] mix-blend-multiply" />
+          <div className="paper-grain-fine absolute inset-0 opacity-[0.14]" />
           <div
             ref={crimsonBackdropRef}
-            className="bg-crimson-editorial absolute inset-0"
+            className="bg-crimson-editorial absolute inset-0 will-change-[opacity]"
             style={{ opacity: 1 }}
           >
-            <div className="paper-grain-mottle absolute inset-0 opacity-[0.22] mix-blend-multiply" />
-            <div className="paper-grain-fine absolute inset-0 opacity-[0.14] mix-blend-overlay" />
+            <div className="paper-grain-mottle absolute inset-0 opacity-[0.45]" />
+            <div className="paper-grain-fine absolute inset-0 opacity-[0.28]" />
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_48%,rgba(92,10,13,0.42)_100%)]" />
           </div>
         </div>
 
-        {/* Sticky 3-zone minimalist glassmorphic header */}
+        {/* Sticky 3-zone minimalist editorial header */}
         <Navbar onNavigate={navigateToSection} />
 
         <div ref={deckRef} className="relative z-10">

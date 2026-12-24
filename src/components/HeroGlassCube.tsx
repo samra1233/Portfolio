@@ -434,7 +434,7 @@ export default function HeroGlassCube({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.setClearColor(0x000000, 0);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -469,7 +469,7 @@ export default function HeroGlassCube({
     keyLight.position.set(-3.6, 5.2, 5.8);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(512, 512);
+      keyLight.shadow.mapSize.set(1024, 1024);
       keyLight.shadow.camera.near = 1;
       keyLight.shadow.camera.far = 20;
       keyLight.shadow.camera.left = -2.5;
@@ -494,7 +494,7 @@ export default function HeroGlassCube({
     crimsonBounce.position.set(0.4, -4.6, 3.0);
     scene.add(crimsonBounce);
 
-    if (!isSoftwareGl && window.innerWidth >= 768) {
+    if (!isSoftwareGl) {
       RectAreaLightUniformsLib.init();
       const softbox = new THREE.RectAreaLight(0xfff7ee, 1.8, 3.4, 2.4);
       softbox.position.set(-2.6, 2.6, 4.2);
@@ -1508,9 +1508,6 @@ export default function HeroGlassCube({
 
     let frameId = 0;
     let disposed = false;
-    let isLoopRunning = false;
-    let isVisibleInViewport = true;
-    let isTabVisible = typeof document === 'undefined' ? true : !document.hidden;
     let lastTime = performance.now();
     const startTime = lastTime;
 
@@ -1519,7 +1516,7 @@ export default function HeroGlassCube({
       const sync = gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null;
       gl.flush();
       const poll = () => {
-        if (disposed || !isLoopRunning) {
+        if (disposed) {
           if (sync) gl.deleteSync(sync);
           return;
         }
@@ -1534,19 +1531,23 @@ export default function HeroGlassCube({
       frameId = window.setTimeout(poll, 8);
     }
 
-    const canRunLoop = () => !disposed && !prefersReducedMotion && isVisibleInViewport && isTabVisible;
-
     function tick() {
-      if (!canRunLoop()) {
-        isLoopRunning = false;
-        return;
-      }
+      if (disposed) return;
       const now = performance.now();
       const wallDt = Math.max(0.001, (now - prevWallMs) / 1000);
       prevWallMs = now;
       const dt = Math.min(0.08, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const elapsed = (now - startTime) / 1000;
+
+      if (window.scrollY > window.innerHeight * 1.15) {
+        if (isSoftwareGl) {
+          frameId = window.setTimeout(tick, 180);
+        } else {
+          frameId = window.requestAnimationFrame(tick);
+        }
+        return;
+      }
 
       currentPx = THREE.MathUtils.damp(currentPx, targetPx, 4.5, dt);
       currentPy = THREE.MathUtils.damp(currentPy, targetPy, 4.5, dt);
@@ -1562,50 +1563,6 @@ export default function HeroGlassCube({
       }
     }
 
-    const startLoopIfNeeded = () => {
-      if (isLoopRunning || !canRunLoop()) return;
-      isLoopRunning = true;
-      lastTime = performance.now();
-      prevWallMs = lastTime;
-      if (isSoftwareGl) {
-        afterDraw(tick);
-      } else {
-        frameId = window.requestAnimationFrame(tick);
-      }
-    };
-
-    const stopLoop = () => {
-      isLoopRunning = false;
-      window.cancelAnimationFrame(frameId);
-      window.clearTimeout(frameId);
-    };
-
-    const intersectionObserver =
-      typeof IntersectionObserver !== 'undefined'
-        ? new IntersectionObserver(
-            (entries) => {
-              isVisibleInViewport = entries[0]?.isIntersecting ?? true;
-              if (canRunLoop()) {
-                startLoopIfNeeded();
-              } else {
-                stopLoop();
-              }
-            },
-            { rootMargin: '120px 0px' },
-          )
-        : null;
-    intersectionObserver?.observe(container);
-
-    const onVisibilityChange = () => {
-      isTabVisible = !document.hidden;
-      if (canRunLoop()) {
-        startLoopIfNeeded();
-      } else {
-        stopLoop();
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-
     const onReducedScroll = () => {
       if (!prefersReducedMotion || disposed) return;
       readHeroScroll();
@@ -1615,15 +1572,16 @@ export default function HeroGlassCube({
 
     if (prefersReducedMotion) {
       window.addEventListener('scroll', onReducedScroll, { passive: true });
+    } else if (isSoftwareGl) {
+      afterDraw(tick);
     } else {
-      startLoopIfNeeded();
+      frameId = window.requestAnimationFrame(tick);
     }
 
     return () => {
       disposed = true;
-      stopLoop();
-      intersectionObserver?.disconnect();
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.cancelAnimationFrame(frameId);
+      window.clearTimeout(frameId);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('scroll', readHeroScroll);
       window.removeEventListener('scroll', onReducedScroll);

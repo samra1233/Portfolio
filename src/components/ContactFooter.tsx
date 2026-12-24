@@ -269,7 +269,7 @@ export default function ContactFooter({
 
             {/* Unified frosted-glass direct contact ledger matching the right brief card */}
             <div
-              className="relative mt-9 overflow-hidden rounded-[22px] border border-white/85 bg-gradient-to-br from-white/75 via-[#FBF7F2]/60 to-white/45 ring-1 ring-[#8B1518]/12 backdrop-blur-md backdrop-saturate-[1.25] shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_22px_48px_-26px_rgba(110,15,20,0.26)]"
+              className="relative mt-9 overflow-hidden rounded-[22px] border border-white/85 bg-gradient-to-br from-white/70 via-[#FBF7F2]/52 to-white/40 ring-1 ring-[#8B1518]/12 backdrop-blur-xl backdrop-saturate-[1.35] shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_22px_48px_-26px_rgba(110,15,20,0.26)]"
               style={{ fontFamily: 'var(--font-jakarta)' }}
             >
               <div
@@ -416,7 +416,7 @@ export default function ContactFooter({
             />
 
             <div
-              className="relative overflow-hidden rounded-[28px] border border-white/90 bg-gradient-to-br from-white/82 via-[#FBF7F2]/64 to-white/50 p-6 ring-1 ring-[#8B1518]/14 backdrop-blur-md backdrop-saturate-[1.3] shadow-[inset_0_1px_1px_rgba(255,255,255,0.98),inset_0_-1px_1px_rgba(110,15,20,0.06),0_32px_72px_-24px_rgba(110,15,20,0.28),0_12px_28px_-14px_rgba(110,15,20,0.12)] sm:p-7 md:p-9"
+              className="relative overflow-hidden rounded-[28px] border border-white/90 bg-gradient-to-br from-white/78 via-[#FBF7F2]/56 to-white/44 p-6 ring-1 ring-[#8B1518]/14 backdrop-blur-2xl backdrop-saturate-[1.5] shadow-[inset_0_1px_1px_rgba(255,255,255,0.98),inset_0_-1px_1px_rgba(110,15,20,0.06),0_32px_72px_-24px_rgba(110,15,20,0.28),0_12px_28px_-14px_rgba(110,15,20,0.12)] sm:p-7 md:p-9"
               style={{ fontFamily: 'var(--font-jakarta)' }}
             >
               {/* Delicate frosted glass specular sheen & top bevel accent */}

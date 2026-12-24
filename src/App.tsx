@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { MotionConfig } from 'framer-motion';
 import Lenis from 'lenis';
+import Scene3D from './components/Scene3D';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import DisciplinesSection from './components/DisciplinesSection';
@@ -13,105 +14,71 @@ import SampleProjectsSection from './components/SampleProjectsSection';
 import ContactFooter from './components/ContactFooter';
 import EditorialDeckSheet from './components/EditorialDeckSheet';
 import type { CaseStudy, ServiceOption } from './data/portfolioData';
-import {
-  computeBackdropCrimsonAmount,
-  computeDeckTargetScrollY,
-  computeSheetFadeOpacity,
-  type CachedSheetBoundary,
-} from './utils/editorialDeck';
-
-interface CachedDeckSheet extends CachedSheetBoundary {
-  offsetHeight: number;
-  applyEnter: boolean;
-  applyExit: boolean;
-  innerEl: HTMLElement | null;
-  lastOpacity: string;
-}
+import { computeDeckTargetScrollY } from './utils/editorialDeck';
 
 export default function App() {
+  const scrollProgressRef = useRef<number>(0);
   const lenisRef = useRef<Lenis | null>(null);
   const deckRef = useRef<HTMLDivElement | null>(null);
   const crimsonBackdropRef = useRef<HTMLDivElement | null>(null);
-  const cachedSheetsRef = useRef<CachedDeckSheet[]>([]);
 
   const [activeStudy, setActiveStudy] = useState<CaseStudy | null>(null);
   const [selectedService, setSelectedService] = useState<ServiceOption>('Full-Stack Development');
   const [projectRefNote, setProjectRefNote] = useState('');
   const [focusContactCount, setFocusContactCount] = useState(0);
 
-  // Sync smooth Lenis scroll, backdrop cross-dissolve, and sheet enter/exit fades without layout thrashing
+  // Sync normalized scroll progress (0..1) and smooth full-screen background cross-dissolve
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let lastBackdropOpacity = '';
-    let lastAppliedScrollY = -1;
-    let lastAppliedVh = -1;
-
-    const measureSheetBoundaries = () => {
-      const deckEl = deckRef.current;
-      if (!deckEl) return;
-      const deckTop = deckEl.offsetTop;
-      const prevSheets = cachedSheetsRef.current;
-      cachedSheetsRef.current = Array.from(
-        deckEl.querySelectorAll<HTMLElement>('[data-deck-sheet]'),
-      ).map((el, idx) => ({
-        theme: el.dataset.sheetTheme === 'crimson' ? 'crimson' : 'cream',
-        offsetTop: deckTop + el.offsetTop,
-        offsetHeight: el.offsetHeight,
-        applyEnter: el.dataset.fadeEnter === '1',
-        applyExit: el.dataset.fadeExit === '1',
-        innerEl: el.querySelector<HTMLElement>('[data-deck-sheet-inner]'),
-        lastOpacity: prevSheets[idx]?.lastOpacity ?? '',
-      }));
-      lastAppliedScrollY = -1;
-    };
-
-    const applyScrollVisuals = (scrollYOverride?: number) => {
-      const scrollY = scrollYOverride ?? window.scrollY;
-      const vh = Math.max(1, window.innerHeight);
-      if (scrollY === lastAppliedScrollY && vh === lastAppliedVh) return;
-      lastAppliedScrollY = scrollY;
-      lastAppliedVh = vh;
-
-      const sheets = cachedSheetsRef.current;
+    const updateScrollBackdrop = () => {
       const backdropEl = crimsonBackdropRef.current;
-      if (backdropEl && sheets.length > 0) {
-        const crimsonAmount = computeBackdropCrimsonAmount(scrollY, vh, sheets);
-        const nextBackdrop = crimsonAmount.toFixed(3);
-        if (nextBackdrop !== lastBackdropOpacity) {
-          lastBackdropOpacity = nextBackdrop;
-          backdropEl.style.opacity = nextBackdrop;
+      const deckEl = deckRef.current;
+      if (!backdropEl || !deckEl) return;
+
+      const sheets = Array.from(
+        deckEl.querySelectorAll<HTMLElement>('[data-deck-sheet]'),
+      );
+      if (sheets.length === 0) return;
+
+      const vh = Math.max(1, window.innerHeight);
+      const probeY = window.scrollY + vh * 0.5;
+      const halfTransition = vh * 0.44;
+
+      // Find the active theme and blend smoothly across section boundaries
+      let crimsonAmount = sheets[0].dataset.sheetTheme === 'crimson' ? 1 : 0;
+
+      for (let i = 0; i < sheets.length - 1; i++) {
+        const currentTheme = sheets[i].dataset.sheetTheme === 'crimson' ? 1 : 0;
+        const nextTheme = sheets[i + 1].dataset.sheetTheme === 'crimson' ? 1 : 0;
+        const boundaryY = sheets[i + 1].offsetTop;
+
+        if (probeY >= boundaryY + halfTransition) {
+          crimsonAmount = nextTheme;
+        } else if (probeY > boundaryY - halfTransition) {
+          const raw = (probeY - (boundaryY - halfTransition)) / (halfTransition * 2);
+          const t = Math.max(0, Math.min(1, raw));
+          const smooth = t * t * (3 - 2 * t);
+          crimsonAmount = currentTheme + (nextTheme - currentTheme) * smooth;
+          break;
+        } else {
+          crimsonAmount = currentTheme;
+          break;
         }
       }
 
-      if (prefersReducedMotion) return;
-
-      for (let i = 0; i < sheets.length; i++) {
-        const sheet = sheets[i];
-        const innerEl = sheet.innerEl;
-        if (!innerEl) continue;
-
-        const opacity = computeSheetFadeOpacity({
-          scrollY,
-          viewportHeight: vh,
-          sheetTop: sheet.offsetTop,
-          sheetHeight: sheet.offsetHeight,
-          applyEnter: sheet.applyEnter,
-          applyExit: sheet.applyExit,
-        });
-        const nextStr = opacity <= 0.001 ? '0' : opacity >= 0.999 ? '1' : opacity.toFixed(3);
-        if (nextStr !== sheet.lastOpacity) {
-          sheet.lastOpacity = nextStr;
-          innerEl.style.opacity = nextStr;
-          innerEl.style.willChange = nextStr === '0' || nextStr === '1' ? 'auto' : 'opacity';
-        }
-      }
+      backdropEl.style.opacity = crimsonAmount.toFixed(4);
     };
+
+    const updateScrollProgress = () => {
+      const doc = document.documentElement;
+      const scrollable = Math.max(1, doc.scrollHeight - window.innerHeight);
+      scrollProgressRef.current = Math.min(1, Math.max(0, window.scrollY / scrollable));
+      updateScrollBackdrop();
+    };
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let rafId = 0;
     let lenis: Lenis | null = null;
-
-    measureSheetBoundaries();
-    applyScrollVisuals(window.scrollY);
 
     if (!prefersReducedMotion) {
       lenis = new Lenis({
@@ -122,9 +89,7 @@ export default function App() {
         touchMultiplier: 1.15,
       });
       lenisRef.current = lenis;
-      lenis.on('scroll', (instance: Lenis) => {
-        applyScrollVisuals(instance.scroll);
-      });
+      lenis.on('scroll', updateScrollProgress);
 
       const raf = (time: number) => {
         lenis?.raf(time);
@@ -133,33 +98,14 @@ export default function App() {
       rafId = window.requestAnimationFrame(raf);
     }
 
-    const onNativeScroll = () => {
-      applyScrollVisuals(window.scrollY);
-    };
-
-    const onResize = () => {
-      measureSheetBoundaries();
-      applyScrollVisuals(window.scrollY);
-    };
-
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined' && deckRef.current
-        ? new ResizeObserver(onResize)
-        : null;
-    if (resizeObserver && deckRef.current) {
-      resizeObserver.observe(deckRef.current);
-    }
-
-    if (prefersReducedMotion) {
-      window.addEventListener('scroll', onNativeScroll, { passive: true });
-    }
-    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('scroll', updateScrollProgress, { passive: true });
+    window.addEventListener('resize', updateScrollProgress);
+    updateScrollProgress();
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      resizeObserver?.disconnect();
-      window.removeEventListener('scroll', onNativeScroll);
-      window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', updateScrollProgress);
+      window.removeEventListener('resize', updateScrollProgress);
       if (lenis) {
         lenis.destroy();
         lenisRef.current = null;
@@ -250,19 +196,23 @@ export default function App() {
           Skip to main content
         </a>
 
-        {/* Unified seamless full-viewport editorial backdrop (GPU-composited crimson & cream cross-dissolve) */}
+        {/* Fixed studio-lit 3D scroll-animated centerpiece */}
+        <Scene3D scrollProgressRef={scrollProgressRef} />
+
+        {/* Unified seamless full-viewport editorial backdrop (cross-dissolves crimson & cream with zero hard seams) */}
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-[1] bg-[#F6F2EB]"
         >
-          <div className="paper-grain-fine absolute inset-0 opacity-[0.14]" />
+          <div className="paper-grain-mottle absolute inset-0 opacity-[0.05] mix-blend-multiply" />
+          <div className="paper-grain-fine absolute inset-0 opacity-[0.05] mix-blend-multiply" />
           <div
             ref={crimsonBackdropRef}
-            className="bg-crimson-editorial absolute inset-0 will-change-[opacity]"
+            className="bg-crimson-editorial absolute inset-0"
             style={{ opacity: 1 }}
           >
-            <div className="paper-grain-mottle absolute inset-0 opacity-[0.45]" />
-            <div className="paper-grain-fine absolute inset-0 opacity-[0.28]" />
+            <div className="paper-grain-mottle absolute inset-0 opacity-[0.22] mix-blend-multiply" />
+            <div className="paper-grain-fine absolute inset-0 opacity-[0.14] mix-blend-overlay" />
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_48%,rgba(92,10,13,0.42)_100%)]" />
           </div>
         </div>

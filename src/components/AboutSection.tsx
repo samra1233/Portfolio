@@ -69,8 +69,6 @@ export default function AboutSection() {
             <img
               src="/assets/samra_portrait_hq.png"
               alt="Portrait of Samra Razzaq"
-              loading="lazy"
-              decoding="async"
               className="block h-auto w-full object-contain object-left-bottom select-none"
             />
           </motion.div>

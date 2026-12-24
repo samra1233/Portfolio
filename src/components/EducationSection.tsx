@@ -129,8 +129,6 @@ export default function EducationSection() {
               <img
                 src="/assets/samra_education_cutout.png"
                 alt="Graduation portrait of Samra Razzaq in cap and gown"
-                loading="lazy"
-                decoding="async"
                 className="block h-auto w-full object-contain object-bottom drop-shadow-[0_18px_32px_rgba(31,31,31,0.22)] select-none"
               />
             </motion.div>

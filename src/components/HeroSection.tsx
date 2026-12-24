@@ -28,8 +28,6 @@ const COFFEE_QUOTES = [
 
 export default function HeroSection(_props: HeroSectionProps) {
   const prefersReducedMotion = useReducedMotion();
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const isHeroInViewRef = useRef(true);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const travelNormRef = useRef(0.06);
   const isHoveredRef = useRef(false);
@@ -90,19 +88,6 @@ export default function HeroSection(_props: HeroSectionProps) {
 
   useEffect(() => clearHideTimer, [clearHideTimer]);
 
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        isHeroInViewRef.current = entries[0]?.isIntersecting ?? true;
-      },
-      { rootMargin: '120px 0px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   const getMaxFallPx = () =>
     Math.min(265, Math.max(145, window.innerHeight * 0.27));
 
@@ -150,7 +135,7 @@ export default function HeroSection(_props: HeroSectionProps) {
   };
 
   useAnimationFrame((_, delta) => {
-    if (prefersReducedMotion || !isHeroInViewRef.current) return;
+    if (prefersReducedMotion) return;
     const dt = Math.min(0.05, Math.max(0.001, delta / 1000));
     const maxFall = getMaxFallPx();
 
@@ -261,11 +246,19 @@ export default function HeroSection(_props: HeroSectionProps) {
 
   return (
     <section
-      ref={sectionRef}
       id="top"
       aria-label="Samra Razzaq Portfolio Cover"
       className="bg-crimson-editorial relative z-20 flex min-h-[100svh] w-full flex-col justify-between overflow-x-clip overflow-y-hidden text-[#F6F2EB]"
     >
+      {/* Matte organic paper mottle + fine editorial grain overlays (~10% visual opacity) */}
+      <div
+        aria-hidden="true"
+        className="paper-grain-mottle pointer-events-none absolute inset-0 opacity-[0.22] mix-blend-multiply"
+      />
+      <div
+        aria-hidden="true"
+        className="paper-grain-fine pointer-events-none absolute inset-0 opacity-[0.14] mix-blend-overlay"
+      />
 
       {/* Top breathing spacer balancing the fixed transparent navbar */}
       <div className="h-16 shrink-0" aria-hidden="true" />

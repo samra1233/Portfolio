@@ -180,8 +180,6 @@ function FloatingDeviceCutout({
       <img
         src={src}
         alt={alt}
-        loading="lazy"
-        decoding="async"
         referrerPolicy="no-referrer"
         className={`block h-auto w-full object-contain drop-shadow-[0_24px_34px_rgba(24,3,5,0.68)] transition-all duration-300 group-hover:drop-shadow-[0_32px_42px_rgba(24,3,5,0.85)] will-change-transform select-none ${floatClass}`}
       />

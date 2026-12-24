@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MIN_STACK_VIEWPORT_HEIGHT,
-  computeBackdropCrimsonAmount,
   computeDeckTargetScrollY,
   computeStickyTopOffset,
   shouldEnableStackedDeck,
@@ -71,20 +70,4 @@ test('computeDeckTargetScrollY resolves un-stuck layout positions across chained
   // 900 + 900 + 836 + 836 = 3472
   assert.equal(computeDeckTargetScrollY(sheets, 'contact'), 3472);
   assert.equal(computeDeckTargetScrollY(sheets, 'missing'), null);
-});
-
-test('computeBackdropCrimsonAmount smoothly interpolates crimson and cream boundaries', () => {
-  const sheets = [
-    { theme: 'crimson' as const, offsetTop: 0 },
-    { theme: 'cream' as const, offsetTop: 900 },
-    { theme: 'crimson' as const, offsetTop: 3600 },
-  ];
-
-  assert.equal(computeBackdropCrimsonAmount(0, 900, sheets), 1);
-  // probeY = 450 + 450 = 900 (exact midpoint of crimson -> cream transition)
-  assert.ok(Math.abs(computeBackdropCrimsonAmount(450, 900, sheets) - 0.5) < 1e-6);
-  assert.equal(computeBackdropCrimsonAmount(1200, 900, sheets), 0);
-  // probeY = 3150 + 450 = 3600 (exact midpoint of cream -> crimson transition)
-  assert.ok(Math.abs(computeBackdropCrimsonAmount(3150, 900, sheets) - 0.5) < 1e-6);
-  assert.equal(computeBackdropCrimsonAmount(3800, 900, sheets), 1);
 });

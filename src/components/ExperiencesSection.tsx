@@ -164,8 +164,6 @@ export default function ExperiencesSection() {
               <img
                 src="/assets/samra_experiences_cutout.png"
                 alt="Portrait of Samra Razzaq"
-                loading="lazy"
-                decoding="async"
                 className="block h-auto w-full object-contain object-bottom drop-shadow-[0_24px_38px_rgba(31,31,31,0.18)] select-none"
               />
             </motion.div>

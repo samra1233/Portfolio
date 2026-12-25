@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   AnimatePresence,
   motion,
   useAnimationFrame,
   useMotionValue,
   useReducedMotion,
-  useTransform,
 } from 'framer-motion';
 import HeroGlassCube, { type CoffeeSipState, type HeroFallState } from './HeroGlassCube';
 
@@ -28,7 +27,10 @@ const COFFEE_QUOTES = [
 
 export default function HeroSection(_props: HeroSectionProps) {
   const prefersReducedMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const isHeroInViewRef = useRef(true);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const trackWidthRef = useRef(0);
   const travelNormRef = useRef(0.06);
   const isHoveredRef = useRef(false);
 
@@ -40,7 +42,7 @@ export default function HeroSection(_props: HeroSectionProps) {
   const fallY = useMotionValue(0);
 
   const leftPct = useMotionValue(prefersReducedMotion ? 50 : 6);
-  const leftStyle = useTransform(leftPct, (v) => `${v.toFixed(3)}%`);
+  const glideX = useMotionValue(0);
 
   const phaseRef = useRef(0);
   const dirRef = useRef(1);
@@ -87,6 +89,43 @@ export default function HeroSection(_props: HeroSectionProps) {
   );
 
   useEffect(() => clearHideTimer, [clearHideTimer]);
+
+  const syncGlideX = useCallback(
+    (pct: number) => {
+      glideX.set((pct / 100) * trackWidthRef.current);
+    },
+    [glideX],
+  );
+
+  useLayoutEffect(() => {
+    const trackEl = trackRef.current;
+    if (!trackEl) return;
+    const measure = () => {
+      trackWidthRef.current = trackEl.offsetWidth;
+      syncGlideX(leftPct.get());
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(trackEl);
+    window.addEventListener('resize', measure, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [leftPct, syncGlideX]);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isHeroInViewRef.current = entries[0]?.isIntersecting ?? true;
+      },
+      { rootMargin: '120px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const getMaxFallPx = () =>
     Math.min(265, Math.max(145, window.innerHeight * 0.27));
@@ -135,7 +174,7 @@ export default function HeroSection(_props: HeroSectionProps) {
   };
 
   useAnimationFrame((_, delta) => {
-    if (prefersReducedMotion) return;
+    if (prefersReducedMotion || !isHeroInViewRef.current) return;
     const dt = Math.min(0.05, Math.max(0.001, delta / 1000));
     const maxFall = getMaxFallPx();
 
@@ -212,6 +251,7 @@ export default function HeroSection(_props: HeroSectionProps) {
       const next = cur + diff * (1 - Math.exp(-5.5 * dt));
       dirRef.current = diff >= 0 ? 1 : -1;
       leftPct.set(next);
+      syncGlideX(next);
       travelNormRef.current = next / 100;
 
       const hoverSide: 'right' | 'left' = next > 52 ? 'left' : 'right';
@@ -234,6 +274,7 @@ export default function HeroSection(_props: HeroSectionProps) {
     dirRef.current = phaseRef.current <= Math.PI ? 1 : -1;
     const next = 50 - 44 * Math.cos(phaseRef.current);
     leftPct.set(next);
+    syncGlideX(next);
     travelNormRef.current = next / 100;
 
     // Flip speech bubble inward whenever character crosses center so it never clips viewport edges
@@ -246,19 +287,11 @@ export default function HeroSection(_props: HeroSectionProps) {
 
   return (
     <section
+      ref={sectionRef}
       id="top"
       aria-label="Samra Razzaq Portfolio Cover"
       className="bg-crimson-editorial relative z-20 flex min-h-[100svh] w-full flex-col justify-between overflow-x-clip overflow-y-hidden text-[#F6F2EB]"
     >
-      {/* Matte organic paper mottle + fine editorial grain overlays (~10% visual opacity) */}
-      <div
-        aria-hidden="true"
-        className="paper-grain-mottle pointer-events-none absolute inset-0 opacity-[0.22] mix-blend-multiply"
-      />
-      <div
-        aria-hidden="true"
-        className="paper-grain-fine pointer-events-none absolute inset-0 opacity-[0.14] mix-blend-overlay"
-      />
 
       {/* Top breathing spacer balancing the fixed transparent navbar */}
       <div className="h-16 shrink-0" aria-hidden="true" />
@@ -316,18 +349,21 @@ export default function HeroSection(_props: HeroSectionProps) {
               SAMRA RAZZAQ
             </motion.h1>
 
-            {/* Animated 3D Character Model gliding from S to Q, pausing on hover & falling on click */}
+            {/* Animated 3D Character Model gliding from S to Q via GPU transform, pausing on hover & falling on click */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.8, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-              className="pointer-events-none absolute top-1/2 z-10 -translate-x-1/2 -translate-y-[74%] aspect-square"
-              style={{
-                left: leftStyle,
-                width: 'clamp(250px, 39vw, 550px)',
-                height: 'clamp(250px, 39vw, 550px)',
-              }}
+              className="pointer-events-none absolute top-1/2 left-0 z-10 will-change-transform"
+              style={{ x: glideX }}
             >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.8, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-none -translate-x-1/2 -translate-y-[74%] aspect-square"
+                style={{
+                  width: 'clamp(250px, 39vw, 550px)',
+                  height: 'clamp(250px, 39vw, 550px)',
+                }}
+              >
               <motion.div
                 onClick={handleCharacterClick}
                 onPointerEnter={() => {
@@ -389,6 +425,7 @@ export default function HeroSection(_props: HeroSectionProps) {
                     </motion.div>
                   )}
                 </AnimatePresence>
+              </motion.div>
               </motion.div>
             </motion.div>
           </div>
